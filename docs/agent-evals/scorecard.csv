@@ -1,0 +1,1 @@
+run_id,date,tool,tool_version,task_id,repo_sha,model,reasoning,input_tokens,output_tokens,cached_tokens,tool_calls,files_read,wall_seconds,human_correction_minutes,acceptance_passed,regressions,merge_conflicts,privacy_issue,notes

@@ -1,0 +1,104 @@
+/* Visual tokens and global element foundations. */
+:root {
+  color: #111827;
+  background: #f6f7f9;
+  font-family:
+    Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI",
+    sans-serif;
+  font-synthesis: none;
+  line-height: 1.5;
+  text-rendering: optimizeLegibility;
+  --bg: #f6f7f9;
+  --surface: #ffffff;
+  --surface-muted: #f1f5f9;
+  --surface-subtle: #fafbfc;
+  --border: #d8dee6;
+  --border-strong: #c2ccd6;
+  --text: #111827;
+  --text-soft: #334155;
+  --muted: #64707d;
+  --primary: #0f766e;
+  --primary-strong: #0b5f59;
+  --primary-soft: #e8f5f2;
+  --blue: #1d4ed8;
+  --blue-soft: #e8efff;
+  --amber: #a15c07;
+  --amber-soft: #fff7df;
+  --danger: #b42318;
+  --danger-soft: #fff0ed;
+  --ring: rgba(15, 118, 110, 0.18);
+  --shadow: 0 18px 45px rgba(17, 24, 39, 0.1);
+  --shadow-soft: 0 10px 28px rgba(17, 24, 39, 0.06);
+  --duration-fast: 160ms;
+  --duration-base: 240ms;
+  --duration-page: 380ms;
+  --duration-slow: 300ms;
+  --ease-standard: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-emphasized: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  min-width: 320px;
+}
+
+body {
+  margin: 0;
+  min-width: 320px;
+  min-height: 100vh;
+  background: var(--bg);
+  color: var(--text);
+}
+
+::selection {
+  background: rgba(15, 118, 110, 0.18);
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+button:disabled {
+  cursor: not-allowed;
+  opacity: 0.68;
+  box-shadow: none;
+  transform: none;
+}
+
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 3px solid var(--ring);
+  outline-offset: 2px;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+#root {
+  min-height: 100vh;
+}
+
+noscript {
+  display: block;
+  border-bottom: 1px solid rgba(180, 35, 24, 0.24);
+  background: var(--danger-soft);
+  color: var(--danger);
+  font-weight: 800;
+  padding: 14px 18px;
+  text-align: center;
+}

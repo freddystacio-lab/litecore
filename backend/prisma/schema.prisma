@@ -1,0 +1,1132 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserRole {
+  ADMIN
+  STAFF
+}
+
+enum PetSex {
+  UNKNOWN
+  FEMALE
+  MALE
+}
+
+enum AppointmentStatus {
+  SCHEDULED
+  CONFIRMED
+  COMPLETED
+  CANCELLED
+  NO_SHOW
+}
+
+enum ReminderStatus {
+  PENDING
+  DONE
+  CANCELLED
+}
+
+enum WorkSessionStatus {
+  IN_PROGRESS
+  COMPLETED
+  CANCELLED
+}
+
+enum QuoteStatus {
+  DRAFT
+  SENT
+  ACCEPTED
+  REJECTED
+  EXPIRED
+  CONVERTED
+  CANCELLED
+}
+
+enum QuoteCreationMode {
+  QUICK
+  STANDARD
+}
+
+enum QuoteItemType {
+  SERVICE
+  PRODUCT
+  MANUAL
+}
+
+enum SaleStatus {
+  DRAFT
+  PENDING
+  CONFIRMED
+  CANCELLED
+  VOIDED
+}
+
+enum SaleSourceType {
+  DIRECT
+  QUOTE
+  WORK_SESSION
+}
+
+enum SaleItemType {
+  SERVICE
+  PRODUCT
+  MANUAL
+}
+
+enum SaleItemSourceType {
+  DIRECT
+  QUOTE_ITEM
+  WORK_SESSION_SERVICE
+  WORK_SESSION_PRODUCT
+}
+
+enum SaleItemStockHandling {
+  SALE_MOVES_STOCK
+  ALREADY_MOVED
+  NO_STOCK_CONTROL
+  NOT_STOCK_ITEM
+}
+
+enum PaymentMethod {
+  CASH
+  CARD
+  BANK_TRANSFER
+  OTHER
+}
+
+enum CashSessionStatus {
+  OPEN
+  CLOSED
+}
+
+enum CashMovementType {
+  ADMIN_IN
+  ADMIN_OUT
+  PETTY_CASH_EXPENSE
+  ADMIN_CORRECTION_IN
+  ADMIN_CORRECTION_OUT
+}
+
+enum NotificationCategory {
+  AGENDA
+  REMINDERS
+  INVENTORY
+  SALES_PAYMENTS
+  CASH_REGISTER
+  DOCUMENTS
+  SECURITY
+  SYSTEM
+}
+
+enum NotificationSeverity {
+  INFO
+  ACTION_REQUIRED
+  WARNING
+  CRITICAL
+}
+
+enum NotificationStatus {
+  UNREAD
+  READ
+  DISMISSED
+}
+
+enum PrivacyRequestType {
+  ACCESS
+  RECTIFICATION
+  ERASURE
+  OPPOSITION
+  PORTABILITY
+  BLOCKING
+  OTHER
+}
+
+enum PrivacyRequestStatus {
+  RECEIVED
+  IN_REVIEW
+  COMPLETED
+  REJECTED
+  CANCELLED
+}
+
+enum TutorPrivacyStatus {
+  ACTIVE
+  BLOCKED
+  ANONYMIZED
+}
+
+enum ProductUnitOfMeasure {
+  UNIT
+  BOX
+  ML
+  L
+  G
+  KG
+  DOSE
+  PACKAGE
+  OTHER
+}
+
+enum InventoryMovementType {
+  STOCK_IN
+  ADJUSTMENT
+  WORK_SESSION_USE
+  WORK_SESSION_USE_VOID
+  SALE_OUT
+  SALE_VOID
+  RETURN_IN
+}
+
+enum InventoryMovementReason {
+  PURCHASE
+  INITIAL_STOCK
+  PHYSICAL_COUNT
+  LOSS
+  DAMAGE
+  EXPIRATION
+  RETURN
+  REGISTRATION_ERROR
+  ADMIN_CORRECTION
+  OTHER
+}
+
+enum InventoryMovementSourceType {
+  SALE
+  SALE_ITEM
+  WORK_SESSION
+  QUOTE
+  MANUAL
+  ADJUSTMENT
+}
+
+enum DocumentTemplateType {
+  PRESCRIPTION
+  CONSENT
+  REPORT
+  INSTRUCTIONS
+  OTHER
+}
+
+enum DocumentEntityType {
+  TUTOR
+  CUSTOMER
+  PET
+  SUBJECT
+  APPOINTMENT
+  BOOKING
+  SERVICE
+  CLINICAL_RECORD
+  SUBJECT_RECORD
+  REMINDER
+  WORK_SESSION
+  QUOTE
+}
+
+enum CustomFieldEntityType {
+  TUTOR
+  CUSTOMER
+  PET
+  SUBJECT
+  APPOINTMENT
+  BOOKING
+  SERVICE
+  CLINICAL_RECORD
+  SUBJECT_RECORD
+  REMINDER
+}
+
+enum CustomFieldType {
+  TEXT
+  NUMBER
+  BOOLEAN
+  DATE
+  SELECT
+}
+
+enum ActivityLogEntityType {
+  TUTOR
+  CUSTOMER
+  PET
+  SUBJECT
+  APPOINTMENT
+  BOOKING
+  SERVICE
+  CLINICAL_RECORD
+  SUBJECT_RECORD
+  REMINDER
+  CUSTOM_FIELD
+  PRESCRIPTION
+  CONSENT
+  EXAM
+  DOCUMENT
+  WORK_SESSION
+  QUOTE
+  PRODUCT
+  SALE
+  CASH_SESSION
+}
+
+enum SystemEventCategory {
+  SYSTEM
+  AUDIT
+  SECURITY
+}
+
+enum SystemEventSeverity {
+  INFO
+  WARNING
+  ERROR
+}
+
+enum AttachmentEntityType {
+  TUTOR
+  CUSTOMER
+  PET
+  SUBJECT
+  APPOINTMENT
+  BOOKING
+  SERVICE
+  CLINICAL_RECORD
+  SUBJECT_RECORD
+  REMINDER
+  DOCUMENT_TEMPLATE
+  PRESCRIPTION
+  CONSENT
+  EXAM
+  DOCUMENT
+  WORK_SESSION
+}
+
+enum AttachmentCategory {
+  PHOTO
+  DOCUMENT
+  PRESCRIPTION
+  CONSENT
+  EXAM
+  OTHER
+}
+
+model User {
+  id                           String               @id @default(cuid())
+  name                         String
+  email                        String               @unique
+  passwordHash                 String
+  role                         UserRole             @default(STAFF)
+  active                       Boolean              @default(true)
+  lastLoginAt                  DateTime?
+  createdAt                    DateTime             @default(now())
+  updatedAt                    DateTime             @updatedAt
+  appointments                 Appointment[]
+  clinicalRecords              ClinicalRecord[]
+  systemEvents                 SystemEvent[]
+  activityLogs                 ActivityLog[]
+  passwordResetTokens          PasswordResetToken[]
+  authRevokedTokens            AuthRevokedToken[]
+  documentTemplates            DocumentTemplate[]
+  generatedDocuments           GeneratedDocument[]
+  workSessions                 WorkSession[]        @relation("WorkSessionProfessional")
+  cancelledWorkSessions        WorkSession[]        @relation("WorkSessionCancelledBy")
+  quotesCreated                Quote[]              @relation("QuoteCreatedBy")
+  salesCreated                 Sale[]               @relation("SaleCreatedBy")
+  salesConfirmed               Sale[]               @relation("SaleConfirmedBy")
+  salesCancelled               Sale[]               @relation("SaleCancelledBy")
+  salesVoided                  Sale[]               @relation("SaleVoidedBy")
+  paymentsReceived             Payment[]            @relation("PaymentReceivedBy")
+  paymentsVoided               Payment[]            @relation("PaymentVoidedBy")
+  cashSessionsOpened           CashSession[]        @relation("CashSessionOpenedBy")
+  cashSessionsClosed           CashSession[]        @relation("CashSessionClosedBy")
+  cashMovementsCreated         CashMovement[]       @relation("CashMovementCreatedBy")
+  cashMovementsVoided          CashMovement[]       @relation("CashMovementVoidedBy")
+  inventoryMovements           InventoryMovement[]  @relation("InventoryMovementCreatedBy")
+  workSessionProductsCreated   WorkSessionProduct[] @relation("WorkSessionProductCreatedBy")
+  workSessionProductsCorrected WorkSessionProduct[] @relation("WorkSessionProductCorrectedBy")
+  workSessionProductsVoided    WorkSessionProduct[] @relation("WorkSessionProductVoidedBy")
+  notificationsReceived        Notification[]       @relation("NotificationRecipient")
+  privacyRequestsCreated       PrivacyRequest[]     @relation("PrivacyRequestCreatedBy")
+  privacyRequestsResolved      PrivacyRequest[]     @relation("PrivacyRequestResolvedBy")
+  privacyTutorsBlocked         Tutor[]              @relation("TutorPrivacyBlockedBy")
+  privacyTutorsAnonymized      Tutor[]              @relation("TutorPrivacyAnonymizedBy")
+}
+
+model PasswordResetToken {
+  id        String    @id @default(cuid())
+  userId    String
+  tokenHash String    @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+  @@index([userId, usedAt, expiresAt])
+  @@index([expiresAt])
+}
+
+model AuthRevokedToken {
+  id        String   @id @default(cuid())
+  jtiHash   String   @unique
+  userId    String
+  expiresAt DateTime
+  revokedAt DateTime @default(now())
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, revokedAt])
+  @@index([expiresAt])
+}
+
+model Tutor {
+  id                           String             @id @default(cuid())
+  firstName                    String
+  lastName                     String
+  phone                        String
+  email                        String?            @unique
+  address                      String?
+  notes                        String?
+  privacyStatus                TutorPrivacyStatus @default(ACTIVE)
+  privacyBlockedAt             DateTime?
+  privacyBlockedById           String?
+  privacyAnonymizedAt          DateTime?
+  privacyAnonymizedById        String?
+  privacyActionSourceRequestId String?
+  createdAt                    DateTime           @default(now())
+  updatedAt                    DateTime           @updatedAt
+  privacyBlockedBy             User?              @relation("TutorPrivacyBlockedBy", fields: [privacyBlockedById], references: [id], onDelete: Restrict)
+  privacyAnonymizedBy          User?              @relation("TutorPrivacyAnonymizedBy", fields: [privacyAnonymizedById], references: [id], onDelete: Restrict)
+  privacyActionSourceRequest   PrivacyRequest?    @relation("TutorPrivacyActionSourceRequest", fields: [privacyActionSourceRequestId], references: [id], onDelete: Restrict)
+  pets                         Pet[]
+  workSessions                 WorkSession[]
+  quotes                       Quote[]
+  sales                        Sale[]
+  privacyRequests              PrivacyRequest[]
+
+  @@index([privacyStatus, updatedAt])
+  @@index([privacyBlockedById, privacyBlockedAt])
+  @@index([privacyAnonymizedById, privacyAnonymizedAt])
+  @@index([privacyActionSourceRequestId])
+}
+
+model Pet {
+  id              String           @id @default(cuid())
+  name            String
+  species         String
+  breed           String?
+  sex             PetSex           @default(UNKNOWN)
+  birthDate       DateTime?
+  weightKg        Float?
+  notes           String?
+  tutorId         String
+  createdAt       DateTime         @default(now())
+  updatedAt       DateTime         @updatedAt
+  tutor           Tutor            @relation(fields: [tutorId], references: [id])
+  appointments    Appointment[]
+  clinicalRecords ClinicalRecord[]
+  reminders       Reminder[]
+  workSessions    WorkSession[]
+  quotes          Quote[]
+  sales           Sale[]
+}
+
+model Service {
+  id                  String               @id @default(cuid())
+  name                String               @unique
+  description         String?
+  durationMinutes     Int
+  priceCents          Int?
+  active              Boolean              @default(true)
+  createdAt           DateTime             @default(now())
+  updatedAt           DateTime             @updatedAt
+  appointments        Appointment[]
+  workSessionServices WorkSessionService[]
+  quoteItems          QuoteItem[]
+  saleItems           SaleItem[]
+}
+
+model ProductCategory {
+  id        String    @id @default(cuid())
+  name      String
+  active    Boolean   @default(true)
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  products  Product[]
+
+  @@index([active, name])
+}
+
+model Supplier {
+  id                 String              @id @default(cuid())
+  name               String
+  contactName        String?
+  phone              String?
+  email              String?
+  notes              String?
+  active             Boolean             @default(true)
+  createdAt          DateTime            @default(now())
+  updatedAt          DateTime            @updatedAt
+  products           Product[]
+  inventoryMovements InventoryMovement[]
+
+  @@index([active, name])
+}
+
+model Product {
+  id                  String               @id @default(cuid())
+  internalCode        String?
+  barcode             String?
+  name                String
+  brand               String?
+  categoryId          String?
+  supplierId          String?
+  description         String?
+  salePriceCents      Int
+  unitCostCents       Int?
+  controlsStock       Boolean              @default(true)
+  currentStock        Decimal              @default(0) @db.Decimal(12, 3)
+  minimumStock        Decimal              @default(0) @db.Decimal(12, 3)
+  unitOfMeasure       ProductUnitOfMeasure @default(UNIT)
+  active              Boolean              @default(true)
+  createdAt           DateTime             @default(now())
+  updatedAt           DateTime             @updatedAt
+  category            ProductCategory?     @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  supplier            Supplier?            @relation(fields: [supplierId], references: [id], onDelete: Restrict)
+  inventoryMovements  InventoryMovement[]
+  quoteItems          QuoteItem[]
+  workSessionProducts WorkSessionProduct[]
+  saleItems           SaleItem[]
+
+  @@index([active, name])
+  @@index([categoryId, active])
+  @@index([supplierId, active])
+  @@index([controlsStock, active, currentStock])
+}
+
+model InventoryMovement {
+  id                        String                       @id @default(cuid())
+  productId                 String
+  type                      InventoryMovementType
+  quantityDelta             Decimal                      @db.Decimal(12, 3)
+  stockBefore               Decimal                      @db.Decimal(12, 3)
+  stockAfter                Decimal                      @db.Decimal(12, 3)
+  unitCostCents             Int?
+  reason                    InventoryMovementReason
+  documentNumber            String?
+  supplierId                String?
+  sourceType                InventoryMovementSourceType?
+  sourceId                  String?
+  notes                     String?
+  createdById               String
+  occurredAt                DateTime                     @default(now())
+  createdAt                 DateTime                     @default(now())
+  product                   Product                      @relation(fields: [productId], references: [id], onDelete: Restrict)
+  supplier                  Supplier?                    @relation(fields: [supplierId], references: [id], onDelete: Restrict)
+  createdBy                 User                         @relation("InventoryMovementCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
+  workSessionProductInitial WorkSessionProduct?          @relation("WorkSessionProductInitialMovement")
+  saleItemSaleOut           SaleItem?                    @relation("SaleItemSaleOutMovement")
+
+  @@index([productId, occurredAt])
+  @@index([supplierId, occurredAt])
+  @@index([createdById, occurredAt])
+  @@index([type, occurredAt])
+  @@index([sourceType, sourceId])
+}
+
+model Appointment {
+  id          String            @id @default(cuid())
+  startAt     DateTime
+  endAt       DateTime
+  reason      String?
+  status      AppointmentStatus @default(SCHEDULED)
+  petId       String
+  serviceId   String?
+  createdById String?
+  createdAt   DateTime          @default(now())
+  updatedAt   DateTime          @updatedAt
+  pet         Pet               @relation(fields: [petId], references: [id])
+  service     Service?          @relation(fields: [serviceId], references: [id])
+  createdBy   User?             @relation(fields: [createdById], references: [id])
+  reminders   Reminder[]
+  workSession WorkSession?
+}
+
+model WorkSession {
+  id                       String               @id @default(cuid())
+  status                   WorkSessionStatus    @default(IN_PROGRESS)
+  startedAt                DateTime             @default(now())
+  closedAt                 DateTime?
+  appointmentId            String?              @unique
+  petId                    String
+  tutorId                  String
+  professionalId           String
+  cancellationReason       String?
+  cancelledById            String?
+  cancelledByNameSnapshot  String?
+  petNameSnapshot          String
+  petSpeciesSnapshot       String
+  tutorNameSnapshot        String
+  tutorPhoneSnapshot       String
+  tutorEmailSnapshot       String?
+  professionalNameSnapshot String
+  createdAt                DateTime             @default(now())
+  updatedAt                DateTime             @updatedAt
+  appointment              Appointment?         @relation(fields: [appointmentId], references: [id], onDelete: Restrict)
+  pet                      Pet                  @relation(fields: [petId], references: [id], onDelete: Restrict)
+  tutor                    Tutor                @relation(fields: [tutorId], references: [id], onDelete: Restrict)
+  professional             User                 @relation("WorkSessionProfessional", fields: [professionalId], references: [id], onDelete: Restrict)
+  cancelledBy              User?                @relation("WorkSessionCancelledBy", fields: [cancelledById], references: [id], onDelete: Restrict)
+  clinicalRecord           ClinicalRecord?
+  reminders                Reminder[]
+  services                 WorkSessionService[]
+  products                 WorkSessionProduct[]
+  quotes                   Quote[]
+  sale                     Sale?
+
+  @@index([status, startedAt])
+  @@index([petId, startedAt])
+  @@index([tutorId, startedAt])
+  @@index([professionalId, startedAt])
+  @@index([cancelledById, closedAt])
+}
+
+model WorkSessionService {
+  id                         String      @id @default(cuid())
+  workSessionId              String
+  serviceId                  String
+  serviceNameSnapshot        String
+  serviceDescriptionSnapshot String?
+  unitPriceCentsSnapshot     Int?
+  quantity                   Decimal     @default(1) @db.Decimal(12, 3)
+  createdAt                  DateTime    @default(now())
+  workSession                WorkSession @relation(fields: [workSessionId], references: [id], onDelete: Restrict)
+  service                    Service     @relation(fields: [serviceId], references: [id], onDelete: Restrict)
+
+  @@unique([workSessionId, serviceId])
+  @@index([serviceId, createdAt])
+}
+
+model WorkSessionProduct {
+  id                           String               @id @default(cuid())
+  workSessionId                String
+  productId                    String
+  inventoryMovementId          String?              @unique
+  productNameSnapshot          String
+  productInternalCodeSnapshot  String?
+  productBarcodeSnapshot       String?
+  productUnitOfMeasureSnapshot ProductUnitOfMeasure
+  unitPriceCentsSnapshot       Int?
+  quantity                     Decimal              @db.Decimal(12, 3)
+  createdById                  String
+  lastCorrectedAt              DateTime?
+  lastCorrectedById            String?
+  voidedAt                     DateTime?
+  voidedById                   String?
+  createdAt                    DateTime             @default(now())
+  updatedAt                    DateTime             @updatedAt
+  workSession                  WorkSession          @relation(fields: [workSessionId], references: [id], onDelete: Restrict)
+  product                      Product              @relation(fields: [productId], references: [id], onDelete: Restrict)
+  inventoryMovement            InventoryMovement?   @relation("WorkSessionProductInitialMovement", fields: [inventoryMovementId], references: [id], onDelete: Restrict)
+  createdBy                    User                 @relation("WorkSessionProductCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
+  lastCorrectedBy              User?                @relation("WorkSessionProductCorrectedBy", fields: [lastCorrectedById], references: [id], onDelete: Restrict)
+  voidedBy                     User?                @relation("WorkSessionProductVoidedBy", fields: [voidedById], references: [id], onDelete: Restrict)
+
+  @@index([workSessionId, createdAt])
+  @@index([productId, createdAt])
+  @@index([createdById, createdAt])
+  @@index([lastCorrectedById, lastCorrectedAt])
+  @@index([voidedById, voidedAt])
+}
+
+model ClinicalRecord {
+  id            String       @id @default(cuid())
+  title         String
+  notes         String
+  diagnosis     String?
+  treatment     String?
+  petId         String
+  createdById   String?
+  workSessionId String?      @unique
+  createdAt     DateTime     @default(now())
+  updatedAt     DateTime     @updatedAt
+  pet           Pet          @relation(fields: [petId], references: [id])
+  createdBy     User?        @relation(fields: [createdById], references: [id])
+  workSession   WorkSession? @relation(fields: [workSessionId], references: [id], onDelete: Restrict)
+
+  @@index([workSessionId, createdAt])
+}
+
+model Reminder {
+  id            String         @id @default(cuid())
+  title         String
+  notes         String?
+  dueAt         DateTime
+  status        ReminderStatus @default(PENDING)
+  petId         String
+  appointmentId String?
+  workSessionId String?
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+  pet           Pet            @relation(fields: [petId], references: [id])
+  appointment   Appointment?   @relation(fields: [appointmentId], references: [id])
+  workSession   WorkSession?   @relation(fields: [workSessionId], references: [id], onDelete: Restrict)
+
+  @@index([workSessionId, dueAt])
+}
+
+model BusinessSettings {
+  id                        String   @id @default("default")
+  businessName              String   @default("VetLite Demo")
+  contactEmail              String?
+  contactPhone              String?
+  contactAddress            String?
+  currencyCode              String   @default("CLP")
+  timeZone                  String   @default("America/Santiago")
+  logoUrl                   String?
+  primaryColor              String?
+  secondaryColor            String?
+  tutorDisplayName          String   @default("Tutor")
+  petDisplayName            String   @default("Mascota")
+  appointmentDisplayName    String   @default("Cita")
+  serviceDisplayName        String   @default("Servicio")
+  clinicalRecordDisplayName String   @default("Ficha clinica")
+  reminderDisplayName       String   @default("Recordatorio")
+  agendaModuleEnabled       Boolean  @default(true)
+  inventoryModuleEnabled    Boolean  @default(false)
+  reportsModuleEnabled      Boolean  @default(false)
+  salesModuleEnabled        Boolean  @default(true)
+  customFieldsModuleEnabled Boolean  @default(false)
+  paymentsModuleEnabled     Boolean  @default(false)
+  documentsModuleEnabled    Boolean  @default(false)
+  quotesModuleEnabled       Boolean  @default(true)
+  twoFactorRequired         Boolean  @default(false)
+  captchaRequired           Boolean  @default(false)
+  passwordResetEnabled      Boolean  @default(true)
+  privacySettings           Json     @default("{}")
+  createdAt                 DateTime @default(now())
+  updatedAt                 DateTime @updatedAt
+}
+
+model Quote {
+  id                       String            @id @default(cuid())
+  number                   String            @unique
+  status                   QuoteStatus       @default(DRAFT)
+  creationMode             QuoteCreationMode
+  tutorId                  String?
+  petId                    String?
+  workSessionId            String?
+  createdById              String
+  issuedAt                 DateTime          @default(now())
+  validUntil               DateTime?
+  sentAt                   DateTime?
+  acceptedAt               DateTime?
+  rejectedAt               DateTime?
+  cancelledAt              DateTime?
+  customerNameSnapshot     String?
+  customerPhoneSnapshot    String?
+  customerEmailSnapshot    String?
+  subjectNameSnapshot      String?
+  professionalNameSnapshot String
+  currencyCode             String            @default("CLP")
+  subtotalCents            Int               @default(0)
+  discountCents            Int               @default(0)
+  totalCents               Int               @default(0)
+  notes                    String?
+  terms                    String?
+  createdAt                DateTime          @default(now())
+  updatedAt                DateTime          @updatedAt
+  tutor                    Tutor?            @relation(fields: [tutorId], references: [id], onDelete: Restrict)
+  pet                      Pet?              @relation(fields: [petId], references: [id], onDelete: Restrict)
+  workSession              WorkSession?      @relation(fields: [workSessionId], references: [id], onDelete: Restrict)
+  createdBy                User              @relation("QuoteCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
+  items                    QuoteItem[]
+  sale                     Sale?
+
+  @@index([status, issuedAt])
+  @@index([creationMode, issuedAt])
+  @@index([tutorId, issuedAt])
+  @@index([petId, issuedAt])
+  @@index([workSessionId, issuedAt])
+  @@index([createdById, issuedAt])
+}
+
+model QuoteItem {
+  id                           String                @id @default(cuid())
+  quoteId                      String
+  itemType                     QuoteItemType
+  serviceId                    String?
+  productId                    String?
+  description                  String
+  productNameSnapshot          String?
+  productInternalCodeSnapshot  String?
+  productBarcodeSnapshot       String?
+  productUnitOfMeasureSnapshot ProductUnitOfMeasure?
+  quantity                     Decimal               @db.Decimal(12, 3)
+  unitPriceCents               Int
+  lineTotalCents               Int
+  sortOrder                    Int                   @default(0)
+  createdAt                    DateTime              @default(now())
+  quote                        Quote                 @relation(fields: [quoteId], references: [id], onDelete: Restrict)
+  service                      Service?              @relation(fields: [serviceId], references: [id], onDelete: Restrict)
+  product                      Product?              @relation(fields: [productId], references: [id], onDelete: Restrict)
+  saleItems                    SaleItem[]
+
+  @@index([quoteId, sortOrder])
+  @@index([serviceId, createdAt])
+  @@index([productId, createdAt])
+}
+
+model Sale {
+  id                       String         @id @default(cuid())
+  number                   String         @unique
+  status                   SaleStatus     @default(DRAFT)
+  sourceType               SaleSourceType
+  sourceId                 String?
+  quoteId                  String?        @unique
+  workSessionId            String?        @unique
+  tutorId                  String?
+  petId                    String?
+  createdById              String
+  confirmedById            String?
+  cancelledById            String?
+  voidedById               String?
+  issuedAt                 DateTime       @default(now())
+  confirmedAt              DateTime?
+  cancelledAt              DateTime?
+  voidedAt                 DateTime?
+  cancellationReason       String?
+  voidReason               String?
+  customerNameSnapshot     String?
+  customerPhoneSnapshot    String?
+  customerEmailSnapshot    String?
+  subjectNameSnapshot      String?
+  professionalNameSnapshot String?
+  currencyCode             String         @default("CLP")
+  subtotalCents            Int            @default(0)
+  discountCents            Int            @default(0)
+  totalCents               Int            @default(0)
+  notes                    String?
+  createdAt                DateTime       @default(now())
+  updatedAt                DateTime       @updatedAt
+  quote                    Quote?         @relation(fields: [quoteId], references: [id], onDelete: Restrict)
+  workSession              WorkSession?   @relation(fields: [workSessionId], references: [id], onDelete: Restrict)
+  tutor                    Tutor?         @relation(fields: [tutorId], references: [id], onDelete: Restrict)
+  pet                      Pet?           @relation(fields: [petId], references: [id], onDelete: Restrict)
+  createdBy                User           @relation("SaleCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
+  confirmedBy              User?          @relation("SaleConfirmedBy", fields: [confirmedById], references: [id], onDelete: Restrict)
+  cancelledBy              User?          @relation("SaleCancelledBy", fields: [cancelledById], references: [id], onDelete: Restrict)
+  voidedBy                 User?          @relation("SaleVoidedBy", fields: [voidedById], references: [id], onDelete: Restrict)
+  items                    SaleItem[]
+  payments                 Payment[]
+
+  @@index([status, issuedAt])
+  @@index([sourceType, issuedAt])
+  @@index([tutorId, issuedAt])
+  @@index([petId, issuedAt])
+  @@index([createdById, issuedAt])
+}
+
+model SaleItem {
+  id                           String                @id @default(cuid())
+  saleId                       String
+  itemType                     SaleItemType
+  sourceType                   SaleItemSourceType
+  sourceId                     String?
+  serviceId                    String?
+  productId                    String?
+  quoteItemId                  String?
+  inventoryMovementId          String?               @unique
+  stockHandling                SaleItemStockHandling
+  description                  String
+  productNameSnapshot          String?
+  productInternalCodeSnapshot  String?
+  productBarcodeSnapshot       String?
+  productUnitOfMeasureSnapshot ProductUnitOfMeasure?
+  quantity                     Decimal               @db.Decimal(12, 3)
+  unitPriceCents               Int
+  lineTotalCents               Int
+  sortOrder                    Int                   @default(0)
+  createdAt                    DateTime              @default(now())
+  sale                         Sale                  @relation(fields: [saleId], references: [id], onDelete: Restrict)
+  service                      Service?              @relation(fields: [serviceId], references: [id], onDelete: Restrict)
+  product                      Product?              @relation(fields: [productId], references: [id], onDelete: Restrict)
+  quoteItem                    QuoteItem?            @relation(fields: [quoteItemId], references: [id], onDelete: Restrict)
+  inventoryMovement            InventoryMovement?    @relation("SaleItemSaleOutMovement", fields: [inventoryMovementId], references: [id], onDelete: Restrict)
+
+  @@index([saleId, sortOrder])
+  @@index([productId, createdAt])
+  @@index([serviceId, createdAt])
+  @@index([quoteItemId, createdAt])
+  @@index([sourceType, sourceId])
+  @@index([stockHandling, createdAt])
+}
+
+model Payment {
+  id            String        @id @default(cuid())
+  saleId        String
+  cashSessionId String?
+  amountCents   Int
+  method        PaymentMethod
+  reference     String?
+  notes         String?
+  receivedAt    DateTime      @default(now())
+  receivedById  String
+  voidedAt      DateTime?
+  voidedById    String?
+  voidReason    String?
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+  sale          Sale          @relation(fields: [saleId], references: [id], onDelete: Restrict)
+  cashSession   CashSession?  @relation(fields: [cashSessionId], references: [id], onDelete: Restrict)
+  receivedBy    User          @relation("PaymentReceivedBy", fields: [receivedById], references: [id], onDelete: Restrict)
+  voidedBy      User?         @relation("PaymentVoidedBy", fields: [voidedById], references: [id], onDelete: Restrict)
+
+  @@index([saleId, receivedAt])
+  @@index([cashSessionId, receivedAt])
+  @@index([receivedById, receivedAt])
+  @@index([voidedAt])
+}
+
+model CashSession {
+  id                String            @id @default(cuid())
+  status            CashSessionStatus @default(OPEN)
+  openingFloatCents Int               @default(0)
+  openedAt          DateTime          @default(now())
+  openedById        String
+  openingNote       String?
+  closedAt          DateTime?
+  closedById        String?
+  closingNote       String?
+  expectedCashCents Int?
+  countedCashCents  Int?
+  differenceCents   Int?
+  createdAt         DateTime          @default(now())
+  updatedAt         DateTime          @updatedAt
+  openedBy          User              @relation("CashSessionOpenedBy", fields: [openedById], references: [id], onDelete: Restrict)
+  closedBy          User?             @relation("CashSessionClosedBy", fields: [closedById], references: [id], onDelete: Restrict)
+  payments          Payment[]
+  movements         CashMovement[]
+
+  @@index([status, openedAt])
+  @@index([openedById, openedAt])
+  @@index([closedById, closedAt])
+}
+
+model CashMovement {
+  id            String           @id @default(cuid())
+  cashSessionId String
+  type          CashMovementType
+  amountCents   Int
+  reason        String
+  notes         String?
+  occurredAt    DateTime         @default(now())
+  createdById   String
+  voidedAt      DateTime?
+  voidedById    String?
+  voidReason    String?
+  createdAt     DateTime         @default(now())
+  updatedAt     DateTime         @updatedAt
+  cashSession   CashSession      @relation(fields: [cashSessionId], references: [id], onDelete: Restrict)
+  createdBy     User             @relation("CashMovementCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
+  voidedBy      User?            @relation("CashMovementVoidedBy", fields: [voidedById], references: [id], onDelete: Restrict)
+
+  @@index([cashSessionId, occurredAt])
+  @@index([type, occurredAt])
+  @@index([createdById, occurredAt])
+  @@index([voidedById, voidedAt])
+}
+
+model Notification {
+  id                String               @id @default(cuid())
+  category          NotificationCategory
+  severity          NotificationSeverity
+  title             String
+  summary           String?
+  status            NotificationStatus   @default(UNREAD)
+  recipientUserId   String?
+  recipientRole     UserRole?
+  relatedEntityType String?
+  relatedEntityId   String?
+  sourceAction      String?
+  dedupeKey         String?              @unique
+  metadata          Json?
+  readAt            DateTime?
+  dismissedAt       DateTime?
+  createdAt         DateTime             @default(now())
+  updatedAt         DateTime             @updatedAt
+  recipientUser     User?                @relation("NotificationRecipient", fields: [recipientUserId], references: [id], onDelete: SetNull)
+
+  @@index([status, createdAt])
+  @@index([category, createdAt])
+  @@index([severity, createdAt])
+  @@index([recipientUserId, status, createdAt])
+  @@index([recipientRole, status, createdAt])
+  @@index([relatedEntityType, relatedEntityId])
+  @@index([sourceAction, createdAt])
+}
+
+model PrivacyRequest {
+  id                        String               @id @default(cuid())
+  type                      PrivacyRequestType
+  status                    PrivacyRequestStatus @default(RECEIVED)
+  requesterName             String
+  requesterEmail            String
+  requesterPhone            String?
+  subjectName               String
+  subjectEmail              String?
+  subjectPhone              String?
+  customerId                String?
+  description               String?
+  internalNotes             String?
+  resolutionSummary         String?
+  receivedAt                DateTime             @default(now())
+  dueAt                     DateTime?
+  resolvedAt                DateTime?
+  createdById               String
+  resolvedById              String?
+  createdAt                 DateTime             @default(now())
+  updatedAt                 DateTime             @updatedAt
+  customer                  Tutor?               @relation(fields: [customerId], references: [id], onDelete: Restrict)
+  createdBy                 User                 @relation("PrivacyRequestCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
+  resolvedBy                User?                @relation("PrivacyRequestResolvedBy", fields: [resolvedById], references: [id], onDelete: Restrict)
+  tutorPrivacyActionSources Tutor[]              @relation("TutorPrivacyActionSourceRequest")
+
+  @@index([status, receivedAt])
+  @@index([type, receivedAt])
+  @@index([customerId, receivedAt])
+  @@index([createdById, createdAt])
+  @@index([resolvedById, resolvedAt])
+}
+
+model CustomFieldDefinition {
+  id         String                @id @default(cuid())
+  entityType CustomFieldEntityType
+  key        String
+  label      String
+  fieldType  CustomFieldType
+  required   Boolean               @default(false)
+  active     Boolean               @default(true)
+  options    Json?
+  sortOrder  Int                   @default(0)
+  createdAt  DateTime              @default(now())
+  updatedAt  DateTime              @updatedAt
+  values     CustomFieldValue[]
+
+  @@unique([entityType, key])
+  @@index([entityType, active, sortOrder])
+  @@index([fieldType])
+}
+
+model CustomFieldValue {
+  id                String                @id @default(cuid())
+  fieldDefinitionId String
+  entityType        CustomFieldEntityType
+  entityId          String
+  value             Json
+  createdAt         DateTime              @default(now())
+  updatedAt         DateTime              @updatedAt
+  fieldDefinition   CustomFieldDefinition @relation(fields: [fieldDefinitionId], references: [id], onDelete: Restrict)
+
+  @@unique([fieldDefinitionId, entityType, entityId])
+  @@index([entityType, entityId])
+  @@index([fieldDefinitionId])
+}
+
+model Attachment {
+  id         String               @id @default(cuid())
+  entityType AttachmentEntityType
+  entityId   String
+  category   AttachmentCategory
+  fileName   String
+  mimeType   String
+  sizeBytes  Int
+  storageKey String               @unique
+  isPrimary  Boolean              @default(false)
+  createdAt  DateTime             @default(now())
+
+  @@index([entityType, entityId, createdAt])
+  @@index([entityType, entityId, category, isPrimary])
+  @@index([category, createdAt])
+}
+
+model DocumentTemplate {
+  id                     String               @id @default(cuid())
+  name                   String
+  type                   DocumentTemplateType
+  description            String?
+  active                 Boolean              @default(true)
+  definition             Json
+  backgroundAttachmentId String?              @unique
+  createdById            String?
+  createdAt              DateTime             @default(now())
+  updatedAt              DateTime             @updatedAt
+  createdBy              User?                @relation(fields: [createdById], references: [id])
+  generatedDocuments     GeneratedDocument[]
+
+  @@index([type, active, name])
+  @@index([createdById, createdAt])
+}
+
+model GeneratedDocument {
+  id                String               @id @default(cuid())
+  templateId        String?
+  templateType      DocumentTemplateType
+  entityType        DocumentEntityType
+  entityId          String
+  relatedEntityType DocumentEntityType?
+  relatedEntityId   String?
+  snapshot          Json
+  attachmentId      String?              @unique
+  createdById       String
+  createdAt         DateTime             @default(now())
+  template          DocumentTemplate?    @relation(fields: [templateId], references: [id], onDelete: Restrict)
+  createdBy         User                 @relation(fields: [createdById], references: [id], onDelete: Restrict)
+
+  @@index([entityType, entityId, createdAt])
+  @@index([relatedEntityType, relatedEntityId, createdAt])
+  @@index([templateId, createdAt])
+  @@index([createdById, createdAt])
+}
+
+model ActivityLog {
+  id          String                @id @default(cuid())
+  entityType  ActivityLogEntityType
+  entityId    String
+  actorUserId String?
+  action      String
+  title       String
+  description String?
+  metadata    Json?
+  createdAt   DateTime              @default(now())
+  actorUser   User?                 @relation(fields: [actorUserId], references: [id])
+
+  @@index([entityType, entityId, createdAt])
+  @@index([actorUserId, createdAt])
+  @@index([action, createdAt])
+}
+
+model SystemEvent {
+  id          String              @id @default(cuid())
+  category    SystemEventCategory
+  severity    SystemEventSeverity @default(INFO)
+  action      String
+  message     String
+  actorUserId String?
+  entityType  String?
+  entityId    String?
+  requestId   String?
+  ipAddress   String?
+  userAgent   String?
+  metadata    Json?
+  createdAt   DateTime            @default(now())
+  actorUser   User?               @relation(fields: [actorUserId], references: [id])
+
+  @@index([category, createdAt])
+  @@index([severity, createdAt])
+  @@index([actorUserId, createdAt])
+  @@index([entityType, entityId])
+  @@index([requestId])
+}

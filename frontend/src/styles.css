@@ -1,0 +1,13 @@
+/* Global style index. Keep imports in cascade order. */
+@import './styles/00-tokens-base.css';
+@import './styles/01-controls-motion.css';
+@import './styles/02-shell-navigation.css';
+@import './styles/03-dashboard-notifications.css';
+@import './styles/04-resources-commerce-inventory.css';
+@import './styles/05-work-sessions.css';
+@import './styles/06-settings-privacy.css';
+@import './styles/07-tables-activity.css';
+@import './styles/08-attachments-status.css';
+@import './styles/09-custom-fields-calendar.css';
+@import './styles/10-modals-documents.css';
+@import './styles/99-responsive.css';

@@ -1,0 +1,32 @@
+-- CreateTable
+CREATE TABLE "BusinessSettings" (
+    "id" TEXT NOT NULL DEFAULT 'default',
+    "businessName" TEXT NOT NULL DEFAULT 'VetLite Demo',
+    "contactEmail" TEXT,
+    "contactPhone" TEXT,
+    "contactAddress" TEXT,
+    "currencyCode" TEXT NOT NULL DEFAULT 'CLP',
+    "timeZone" TEXT NOT NULL DEFAULT 'America/Santiago',
+    "logoUrl" TEXT,
+    "primaryColor" TEXT,
+    "secondaryColor" TEXT,
+    "tutorDisplayName" TEXT NOT NULL DEFAULT 'Tutor',
+    "petDisplayName" TEXT NOT NULL DEFAULT 'Mascota',
+    "appointmentDisplayName" TEXT NOT NULL DEFAULT 'Cita',
+    "serviceDisplayName" TEXT NOT NULL DEFAULT 'Servicio',
+    "clinicalRecordDisplayName" TEXT NOT NULL DEFAULT 'Ficha clinica',
+    "reminderDisplayName" TEXT NOT NULL DEFAULT 'Recordatorio',
+    "agendaModuleEnabled" BOOLEAN NOT NULL DEFAULT true,
+    "inventoryModuleEnabled" BOOLEAN NOT NULL DEFAULT false,
+    "reportsModuleEnabled" BOOLEAN NOT NULL DEFAULT false,
+    "customFieldsModuleEnabled" BOOLEAN NOT NULL DEFAULT false,
+    "paymentsModuleEnabled" BOOLEAN NOT NULL DEFAULT false,
+    "documentsModuleEnabled" BOOLEAN NOT NULL DEFAULT false,
+    "twoFactorRequired" BOOLEAN NOT NULL DEFAULT false,
+    "captchaRequired" BOOLEAN NOT NULL DEFAULT false,
+    "passwordResetEnabled" BOOLEAN NOT NULL DEFAULT true,
+    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "updatedAt" TIMESTAMP(3) NOT NULL,
+
+    CONSTRAINT "BusinessSettings_pkey" PRIMARY KEY ("id")
+);
