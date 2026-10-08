@@ -4,13 +4,16 @@
 
 - Codex CLI: `0.144.6`.
 - Windows con Node `22.17.0`, npm `10.9.2`, Python `3.13.5` y Git `2.54.0.windows.1`.
-- El proyecto no es actualmente un repositorio Git; worktrees y medicion por SHA no estan disponibles.
+- El proyecto ya es un repositorio Git en `main`; la linea base inicial es `b2182cc`.
 - Backend y frontend tienen paquetes y lockfiles separados.
 - No hay Playwright, OpenSpec, Engram ni Graphify configurados en el proyecto.
 - El proyecto ya mantiene arquitectura, ADRs, prompts y handoffs; ese conocimiento se reutiliza en vez de duplicarlo.
 - OpenSpec `1.14.1` fue inspeccionado desde el tarball npm. Requiere Node `>=20.19`, no declara scripts de instalacion y contiene telemetria anonima desactivable.
 - Herdr objetivo fue identificado como `motionharvest/herdr`. Documenta Codex, worktrees, agentes persistentes y control por CLI/socket.
-- WSL2 con Ubuntu 24.04 esta disponible. Dentro de WSL existen Git `2.43.0`, tmux y curl; faltan Herdr, Node y un Codex Linux funcional.
+- WSL2 con Ubuntu 24.04 esta disponible. Dentro de WSL se instalaron Node `22.23.3`, npm `10.9.9`, Codex CLI `0.144.6` y Herdr `0.14.0` en el espacio del usuario.
+- La descarga Linux x86_64 de Herdr se fijo a `v0.14.0` y se verifico contra SHA-256 `c1ac054a585149baeec2d51740efdded8c66e0ea02c6558804ff53a8766701dc`.
+- La integracion Codex de Herdr esta instalada en revision `v5`; `hooks = true` y la skill oficial fijada a `v0.14.0` paso validacion local.
+- El repositorio fue clonado al filesystem Linux en `/home/freddy/projects/verificacion-litecore-20260909`. Herdr mantiene una sesion `codex-pilot`, una workspace integradora y dos worktrees aislados.
 
 ## Estado de decisiones
 
@@ -20,8 +23,8 @@
 | OpenSpec | Bloqueada por aprobacion de instalacion | piloto completo de un cambio no trivial |
 | Spec Kit | Pospuesta | necesidad de gobernanza no cubierta por OpenSpec |
 | Playwright | Pendiente de aprobacion e instalacion | prueba estable de un flujo feliz y uno de error |
-| Git Worktrees | Bloqueada por ausencia de repo Git | dos tareas independientes y un conflicto controlado |
-| Herdr | Objetivo del piloto; pendiente de instalacion | dos Codex paralelos, integrador, estados y restauracion de sesion en WSL |
+| Git Worktrees | Implementada para piloto | dos tareas independientes y un conflicto controlado |
+| Herdr | Instalado y estructurado; piloto de agentes pendiente de autenticacion | dos Codex paralelos, integrador, estados y restauracion de sesion en WSL |
 | Engram | Pospuesta | evidencia de redescubrimiento frecuente entre sesiones |
 | Graphify | Pospuesta | comparacion de preguntas de dependencias contra `rg` |
 
@@ -33,8 +36,8 @@ Calidad es condicion necesaria. Una herramienta permanece solo si no empeora cal
 
 ## Riesgos actuales
 
-- La ausencia de historial Git impide distinguir con certeza archivos originales y cambios de agentes.
-- El Codex visible desde WSL es actualmente el shim de Windows y falla con `node: not found`; el piloto necesita una instalacion Linux separada y autenticada.
+- El commit inicial convierte el estado auditado en linea base, pero no aporta historial anterior a `b2182cc`.
+- Codex Linux esta instalado de forma separada; su autenticacion ChatGPT es un paso interactivo que no se puede delegar ni copiar desde Windows.
 - El handoff historico contenia una ruta absoluta obsoleta; fue reemplazada por descubrimiento de raiz Git.
 - Configuraciones globales potencialmente obsoletas (`js_repl` y sandbox Windows) se documentaron, pero no se eliminaron.
 - El portfolio requiere Node `>=22.19`; queda fuera del piloto hasta resolver esa incompatibilidad.
@@ -46,9 +49,13 @@ Calidad es condicion necesaria. Una herramienta permanece solo si no empeora cal
 | Validacion `tool-adoption-audit` | PASS |
 | Validacion `verify-change` | PASS |
 | Validacion `worktree-handoff` | PASS |
+| Validacion skill oficial `herdr` en WSL | PASS |
+| Integracion Herdr/Codex | PASS, revision `v5` |
+| Servidor persistente `codex-pilot` | PASS, protocolo `12` |
+| Workspace integradora y dos worktrees | PASS |
 | Backend `npm.cmd run lint` | PASS |
 | Backend `npm.cmd run build` | PASS |
 | Frontend `npm.cmd run lint` | PASS |
 | Frontend `npm.cmd run build` | PASS, con advertencia preexistente de chunk JS superior a 500 kB |
 
-No se ejecuto QA con base de datos porque los cambios son documentales y de configuracion de agentes. No se instalaron dependencias.
+No se ejecuto QA con base de datos porque los cambios son documentales y de configuracion de agentes. Las unicas instalaciones del piloto quedaron en el espacio de usuario de WSL; no se agregaron dependencias de aplicacion.
