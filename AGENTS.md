@@ -13,6 +13,7 @@ Trabaja desde la raiz Git de este proyecto. No dependas de una ruta absoluta.
 ## Cambios
 
 - Usa OpenSpec para features, cambios de comportamiento y refactors con riesgo cuando `openspec/` exista.
+- Para UI, autenticacion o Docker aplica `web-app-standards` y carga solo la referencia pertinente.
 - No crees un ADR para cambios triviales. Crealo para decisiones tecnicas costosas de revertir y enlaza el identificador OpenSpec.
 - No cambies Prisma, dependencias, migraciones ni datos compartidos en paralelo sin un propietario explicito.
 - Preserva los labels visibles de VetLite salvo que exista una migracion aprobada hacia LiteCore.
@@ -23,6 +24,7 @@ Trabaja desde la raiz Git de este proyecto. No dependas de una ruta absoluta.
 - Frontend: `npm.cmd run lint` y `npm.cmd run build` en `frontend/`.
 - Usa `npm.cmd run test:qa` solo cuando Docker/PostgreSQL esten disponibles y el cambio justifique la suite aislada completa.
 - Para cambios UI, aplica la skill `verify-change` y Playwright cuando este configurado.
+- Para commits, revisiones, push o PR aplica `git-delivery`; commit no implica publicacion.
 
 ## Agentes y worktrees
 

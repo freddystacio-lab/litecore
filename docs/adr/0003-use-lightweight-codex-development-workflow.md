@@ -51,7 +51,7 @@ La fundacion Git, Herdr `0.14.0`, su integracion Codex, OpenSpec `1.14.1`, Playw
 
 ## Consecuencias
 
-- Tres skills aportan procedimientos bajo demanda; solo sus metadatos se cargan al descubrirlas.
+- Skills acotadas aportan procedimientos bajo demanda; solo sus metadatos se cargan al descubrirlas.
 - Los cambios no triviales suman artefactos de especificacion, pero se evita duplicar ADRs.
 - El trabajo paralelo requiere primero un repositorio Git real y recursos aislados.
 - El piloto añade una frontera Windows/WSL que debe mantenerse explicita: Herdr, Codex y worktrees corren juntos dentro de Linux.
