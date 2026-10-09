@@ -12,6 +12,7 @@ Trabaja desde la raiz Git de este proyecto. No dependas de una ruta absoluta.
 
 ## Cambios
 
+- Para implementar o corregir una funcionalidad de principio a fin, aplica `development-loop`.
 - Usa OpenSpec para features, cambios de comportamiento y refactors con riesgo cuando `openspec/` exista.
 - Para UI, autenticacion o Docker aplica `web-app-standards` y carga solo la referencia pertinente.
 - No crees un ADR para cambios triviales. Crealo para decisiones tecnicas costosas de revertir y enlaza el identificador OpenSpec.
