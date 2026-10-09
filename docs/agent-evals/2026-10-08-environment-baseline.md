@@ -6,7 +6,7 @@
 - Windows con Node `22.17.0`, npm `10.9.2`, Python `3.13.5` y Git `2.54.0.windows.1`.
 - El proyecto ya es un repositorio Git en `main`; la linea base inicial es `b2182cc`.
 - Backend y frontend tienen paquetes y lockfiles separados.
-- No hay Playwright, OpenSpec, Engram ni Graphify configurados en el proyecto.
+- OpenSpec `1.14.1` y Playwright `1.64.0` estan configurados; Engram y Graphify no estan instalados.
 - El proyecto ya mantiene arquitectura, ADRs, prompts y handoffs; ese conocimiento se reutiliza en vez de duplicarlo.
 - OpenSpec `1.14.1` fue inspeccionado desde el tarball npm. Requiere Node `>=20.19`, no declara scripts de instalacion y contiene telemetria anonima desactivable.
 - Herdr objetivo fue identificado como `motionharvest/herdr`. Documenta Codex, worktrees, agentes persistentes y control por CLI/socket.
@@ -20,9 +20,9 @@
 | Herramienta | Estado | Siguiente evidencia requerida |
 | --- | --- | --- |
 | Agent Skills | Implementada para piloto | precision de activacion y utilidad en cambios reales |
-| OpenSpec | Bloqueada por aprobacion de instalacion | piloto completo de un cambio no trivial |
+| OpenSpec | Implementada en perfil ligero | piloto completo de un cambio no trivial |
 | Spec Kit | Pospuesta | necesidad de gobernanza no cubierta por OpenSpec |
-| Playwright | Pendiente de aprobacion e instalacion | prueba estable de un flujo feliz y uno de error |
+| Playwright | Implementada para smoke UI | ampliar a flujo feliz autenticado y error API |
 | Git Worktrees | Implementada para piloto | dos tareas independientes y un conflicto controlado |
 | Herdr | Instalado y estructurado; piloto de agentes pendiente de autenticacion | dos Codex paralelos, integrador, estados y restauracion de sesion en WSL |
 | Engram | Pospuesta | evidencia de redescubrimiento frecuente entre sesiones |
@@ -38,6 +38,7 @@ Calidad es condicion necesaria. Una herramienta permanece solo si no empeora cal
 
 - El commit inicial convierte el estado auditado en linea base, pero no aporta historial anterior a `b2182cc`.
 - Codex Linux esta instalado de forma separada; su autenticacion ChatGPT es un paso interactivo que no se puede delegar ni copiar desde Windows.
+- `npm audit --omit=dev` detecta una vulnerabilidad alta y una moderada en la cadena `react-router`; son preexistentes y no se aplico `npm audit fix` automatico.
 - El handoff historico contenia una ruta absoluta obsoleta; fue reemplazada por descubrimiento de raiz Git.
 - Configuraciones globales potencialmente obsoletas (`js_repl` y sandbox Windows) se documentaron, pero no se eliminaron.
 - El portfolio requiere Node `>=22.19`; queda fuera del piloto hasta resolver esa incompatibilidad.
@@ -53,6 +54,10 @@ Calidad es condicion necesaria. Una herramienta permanece solo si no empeora cal
 | Integracion Herdr/Codex | PASS, revision `v5` |
 | Servidor persistente `codex-pilot` | PASS, protocolo `12` |
 | Workspace integradora y dos worktrees | PASS |
+| OpenSpec `1.14.1`, telemetria | PASS, instalada y desactivada |
+| Skill `spec-change` | PASS |
+| Playwright Windows | PASS, `2/2` en `6.4 s` |
+| Playwright WSL | PASS, `2/2` en `3.8 s`; dependencias dry-run completo |
 | Backend `npm.cmd run lint` | PASS |
 | Backend `npm.cmd run build` | PASS |
 | Frontend `npm.cmd run lint` | PASS |

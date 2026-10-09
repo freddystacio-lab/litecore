@@ -28,7 +28,7 @@ Se propone reproducir el flujo multiagente del video usando Herdr como cockpit y
 - posponer Engram y Graphify hasta que un benchmark demuestre utilidad;
 - no instalar GitHub Spec Kit mientras OpenSpec cubra el mismo flujo.
 
-Herdr, su integracion Codex, OpenSpec, Playwright y Git Worktrees quedan condicionados a completar su instalacion o fundacion Git con aprobacion explicita. Este ADR pasa a `Accepted` solo despues de un piloto exitoso con Herdr.
+La fundacion Git, Herdr `0.14.0`, su integracion Codex, OpenSpec `1.14.1`, Playwright `1.64.0` y los worktrees del piloto ya estan instalados. Este ADR pasa a `Accepted` solo despues de completar dos tareas con Codex en paralelo, revisar sus handoffs y recuperar la sesion de Herdr.
 
 ## Alternativas consideradas
 
