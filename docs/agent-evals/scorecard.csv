@@ -1,2 +1,5 @@
 run_id,date,tool,tool_version,task_id,repo_sha,model,reasoning,input_tokens,output_tokens,cached_tokens,tool_calls,files_read,wall_seconds,human_correction_minutes,acceptance_passed,regressions,merge_conflicts,privacy_issue,notes
 pw-wsl-bootstrap-01,2026-10-08,Playwright,1.64.0,login-smoke,6155a51,n/a,n/a,,,,0,,3.8,0,true,false,0,false,"Chromium WSL; redireccion sin sesion y validacion local; 2/2"
+herdr-docs-01,2026-10-09,Herdr,0.14.0,docs-handoff,c3ffc63,gpt-5.6-sol,default,,,,,,123,1,true,false,0,false,"Agente aislado; commit 03c86e6; handoff unico; diff check PASS"
+herdr-verify-01,2026-10-09,Herdr,0.14.0,verification-handoff,c3ffc63,gpt-5.6-sol,default,,,,,,213,2,true,false,0,false,"npm ci y E2E requirieron aprobacion fuera del sandbox; lint PASS; Playwright 2/2; commit d9c4217"
+herdr-recovery-01,2026-10-09,Herdr,0.14.0,session-recovery,13eae0a,n/a,n/a,,,,,,5,0,true,false,0,false,"Reinicio recupero 3 workspaces, 3 worktrees y 2 agentes; un estado visual reaparecio transitoriamente como working"

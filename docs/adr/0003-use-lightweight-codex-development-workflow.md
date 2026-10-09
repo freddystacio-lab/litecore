@@ -2,7 +2,7 @@
 
 ## Status
 
-Proposed
+Accepted
 
 ## Date
 
@@ -16,7 +16,7 @@ Se evaluaron Agent Skills, OpenSpec, GitHub Spec Kit, Engram, Graphify, Git Work
 
 ## Decision
 
-Se propone reproducir el flujo multiagente del video usando Herdr como cockpit y capa de orquestacion. En concreto:
+Se adopta el flujo multiagente del video usando Herdr como cockpit y capa de orquestacion. En concreto:
 
 - mantener `AGENTS.md` corto y cargar procedimientos mediante Agent Skills;
 - usar OpenSpec como unico sistema de especificaciones para cambios no triviales;
@@ -28,7 +28,15 @@ Se propone reproducir el flujo multiagente del video usando Herdr como cockpit y
 - posponer Engram y Graphify hasta que un benchmark demuestre utilidad;
 - no instalar GitHub Spec Kit mientras OpenSpec cubra el mismo flujo.
 
-La fundacion Git, Herdr `0.14.0`, su integracion Codex, OpenSpec `1.14.1`, Playwright `1.64.0` y los worktrees del piloto ya estan instalados. Este ADR pasa a `Accepted` solo despues de completar dos tareas con Codex en paralelo, revisar sus handoffs y recuperar la sesion de Herdr.
+La fundacion Git, Herdr `0.14.0`, su integracion Codex, OpenSpec `1.14.1`, Playwright `1.64.0` y los worktrees del piloto estan instalados. El piloto del 2026-10-09 completo dos tareas Codex en paralelo, reviso sus handoffs, integro ambos commits y recupero la sesion tras reiniciar el servidor Herdr.
+
+## Evidencia de aceptacion
+
+- `docs-pilot`: commit original `03c86e6d38c6902ca5443f1449121d397de77926`; handoff integrado en `aad5177`.
+- `verify-pilot`: commit original `d9c42172cad8790f92d24462e0ad3a68261f1537`; handoff integrado en `13eae0a`.
+- Playwright en el worktree de verificacion: `2/2` pruebas Chromium y lint TypeScript en PASS.
+- Reinicio de `codex-pilot`: servidor compatible, tres workspaces, tres worktrees y dos sesiones de agentes recuperadas.
+- Limitacion observada: tras el reinicio, un estado visual de agente quedo transitoriamente como `working` aunque el commit y el handoff estaban completos. Git, SHA, pruebas y handoff siguen siendo la autoridad.
 
 ## Alternativas consideradas
 

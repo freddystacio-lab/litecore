@@ -24,7 +24,7 @@
 | Spec Kit | Pospuesta | necesidad de gobernanza no cubierta por OpenSpec |
 | Playwright | Implementada para smoke UI | ampliar a flujo feliz autenticado y error API |
 | Git Worktrees | Implementada para piloto | dos tareas independientes y un conflicto controlado |
-| Herdr | Instalado y estructurado; piloto de agentes pendiente de autenticacion | dos Codex paralelos, integrador, estados y restauracion de sesion en WSL |
+| Herdr | Adoptado tras piloto aceptado | repetir en un cambio productivo y medir frente a una tarea sin Herdr |
 | Engram | Pospuesta | evidencia de redescubrimiento frecuente entre sesiones |
 | Graphify | Pospuesta | comparacion de preguntas de dependencias contra `rg` |
 
@@ -37,7 +37,7 @@ Calidad es condicion necesaria. Una herramienta permanece solo si no empeora cal
 ## Riesgos actuales
 
 - El commit inicial convierte el estado auditado en linea base, pero no aporta historial anterior a `b2182cc`.
-- Codex Linux esta instalado de forma separada; su autenticacion ChatGPT es un paso interactivo que no se puede delegar ni copiar desde Windows.
+- Codex Linux esta instalado y autenticado de forma separada. El acceso por codigo de dispositivo requiere habilitacion explicita en la configuracion de seguridad de ChatGPT.
 - `npm audit --omit=dev` detecta una vulnerabilidad alta y una moderada en la cadena `react-router`; son preexistentes y no se aplico `npm audit fix` automatico.
 - El handoff historico contenia una ruta absoluta obsoleta; fue reemplazada por descubrimiento de raiz Git.
 - Configuraciones globales potencialmente obsoletas (`js_repl` y sandbox Windows) se documentaron, pero no se eliminaron.
@@ -54,6 +54,9 @@ Calidad es condicion necesaria. Una herramienta permanece solo si no empeora cal
 | Integracion Herdr/Codex | PASS, revision `v5` |
 | Servidor persistente `codex-pilot` | PASS, protocolo `12` |
 | Workspace integradora y dos worktrees | PASS |
+| Dos agentes Codex paralelos | PASS, commits `03c86e6` y `d9c4217` |
+| Integracion de handoffs | PASS, commits `aad5177` y `13eae0a` |
+| Recuperacion de sesion Herdr | PASS, workspaces, worktrees y agentes recuperados tras reinicio |
 | OpenSpec `1.14.1`, telemetria | PASS, instalada y desactivada |
 | Skill `spec-change` | PASS |
 | Playwright Windows | PASS, `2/2` en `6.4 s` |
@@ -64,3 +67,7 @@ Calidad es condicion necesaria. Una herramienta permanece solo si no empeora cal
 | Frontend `npm.cmd run build` | PASS, con advertencia preexistente de chunk JS superior a 500 kB |
 
 No se ejecuto QA con base de datos porque los cambios son documentales y de configuracion de agentes. Las unicas instalaciones del piloto quedaron en el espacio de usuario de WSL; no se agregaron dependencias de aplicacion.
+
+## Actualizacion del piloto — 2026-10-09
+
+El piloto multiagente quedo aceptado. Herdr coordino dos Codex reales en worktrees separados; ambos produjeron commits acotados, handoffs revisables y arboles limpios. La recuperacion del servidor conservo la topologia y las sesiones. Los estados detectados en pantalla pueden quedar transitoriamente obsoletos, por lo que nunca sustituyen el commit, las pruebas ni el handoff.
