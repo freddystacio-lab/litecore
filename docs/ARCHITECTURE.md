@@ -6,42 +6,11 @@ Este documento explica como esta armado VetLite, que decisiones tecnicas lo sost
 
 ## Estado actual
 
-VetLite esta en etapa de backend API con base segura reutilizable, CRUD principal completado para tutores, mascotas y citas, CRUD operativo complementario para servicios, fichas clinicas y recordatorios, configuracion de negocio, base de campos personalizados e historial visible de actividad. Ya existe:
+VetLite es el preset veterinario inicial sobre LiteCore. El MVP base está cerrado para demo local y portafolio, no para producción. El backend NestJS/Prisma y el frontend React/Vite incluyen los módulos operativos y comerciales descritos en `docs/MVP_FINAL_SCOPE_AND_BACKLOG.md`; esa matriz, junto con el README y el registro de setup, prevalece sobre cualquier lista parcial de componentes en esta guía.
 
-- API NestJS en `backend/`.
-- Conexion a PostgreSQL mediante Prisma.
-- Modelo de datos inicial en `backend/prisma/schema.prisma`.
-- Swagger/OpenAPI en `/api/docs`.
-- Endpoint de salud en `/health`.
-- PostgreSQL y Adminer con Docker Compose.
-- Validacion global de DTOs con `ValidationPipe`.
-- Respuestas HTTP consistentes con `success`, `data` o `error`, y `meta`.
-- Manejo global de errores con `GlobalExceptionFilter`.
-- Logs tecnicos por request con `RequestLoggerInterceptor`.
-- `x-request-id` por request.
-- Headers HTTP defensivos con `helmet`.
-- Configuracion central tipada para entorno, puerto, flags futuros, Swagger y CORS.
-- CORS configurable por origen.
-- Modelo `BusinessSettings` para configuracion de negocio reusable separada de `.env`; Agenda, Campos personalizados y Documentos aplican sus flags en frontend y backend.
-- Modelos `CustomFieldDefinition` y `CustomFieldValue` para campos personalizados reutilizables por entidad de negocio.
-- Modelo y API backend `WorkSession` para iniciar, listar, consultar, administrar servicios realizados y cancelar de forma trazable una atencion real, separado de la reserva `Appointment` y del contenido sensible `ClinicalRecord`.
-- Modelo `SystemEvent` para eventos tecnicos, seguridad y auditoria base.
-- Modelo `ActivityLog` para historial visible por entidad, separado de `SystemEvent`.
-- Modulos REST para `tutors`, `pets`, `appointments`, `work-sessions`, `services`, `clinical-records`, `reminders`, `business-settings`, `custom-fields`, `attachments` y `activity`.
-- `AuthModule` con `POST /auth/login`, JWT Bearer, verificacion Argon2 y eventos `SECURITY`.
-- Guard JWT global con rutas publicas explicitas y modo desarrollo/demo cuando `AUTH_ENABLED=0`.
-- Guard de roles global con `@Roles(...)`; los borrados sensibles del CRUD requieren `ADMIN` cuando `AUTH_ENABLED=1`.
-- Recuperacion/reset de password con `PasswordResetToken`, hash de token, expiracion y uso unico.
-- Rate limit anti abuso configurable para endpoints sensibles de Auth.
-- Hito 4 de Auth/Login reusable cerrado tras QA 4.8.
-- `APP_ENV=production` exige `AUTH_ENABLED=1` para evitar publicar rutas de negocio abiertas por error.
-- Busqueda inicial en tutores y mascotas.
-- Reglas basicas de agenda para evitar citas cruzadas de una misma mascota y filtros de rango `from`/`to` para la vista calendario.
-- Frontend React/Vite en `frontend/` con login real, ruta protegida, layout principal pulido, dashboard operativo, logout conectado, pantallas CRUD visualmente consistentes, galeria multimedia completa en Mascotas, campos personalizados integrados en las seis entidades soportadas, agenda visual interna de citas con FullCalendar, historial visible de actividad y estados globales de 404, sesion vencida, API no disponible, modulo desactivado, cambios sin guardar y error inesperado.
-- Navegacion frontend generada desde un registro TypeScript tipado, agrupada en Trabajo diario, Gestion y Administracion, con visibilidad por labels, modulos y roles.
-- Estilos frontend modularizados por responsabilidad en `frontend/src/styles/`; `frontend/src/styles.css` conserva el unico indice de imports y el orden efectivo de cascada, con overrides globales en `99-responsive.css`.
+La última sincronización registrada en `docs/SETUP_LOG.md` es del 2026-07-16 (Hito 32.3, actualización coordinada a NestJS 11). El sistema corresponde a un negocio y las reglas automáticas de notificaciones aún no tienen scheduler persistente. Antes de asumir que el entorno o los datos siguen iguales, verifica el código, Git y el runtime.
 
-Todavia no existe frontend para inventario, reportes ni pagos; tampoco existe integracion de galeria en entidades distintas de Mascotas, cloud storage, despliegue productivo ni automatizacion de pruebas.
+Los diagramas y tablas de componentes más abajo son vistas arquitectónicas de alto nivel, no un inventario funcional exhaustivo. Para recuperar el estado de la última sesión consulta `docs/SESSION_HANDOFF.md`; para decisiones y protocolo entre chats, `docs/CHAT_HANDOFF.md`.
 
 ## Objetivos de arquitectura
 

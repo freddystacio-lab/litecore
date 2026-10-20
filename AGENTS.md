@@ -7,7 +7,7 @@ Trabaja desde la raiz Git de este proyecto. No dependas de una ruta absoluta.
 - Producto y alcance: `docs/PROJECT_BRIEF.md` y `docs/MVP_FINAL_SCOPE_AND_BACKLOG.md`.
 - Arquitectura: `docs/ARCHITECTURE.md`, `docs/DOMAIN_MODEL.md` y `docs/adr/`.
 - Seguridad y privacidad: `docs/SECURITY_CHECKLIST.md` y documentos `docs/PRIVACY_*`.
-- Operacion y coordinacion: `docs/DOCUMENTATION_GUIDE.md` y `docs/CHAT_HANDOFF.md`.
+- Operacion y coordinacion: `docs/DOCUMENTATION_GUIDE.md`, `docs/SESSION_HANDOFF.md` (estado vigente) y `docs/CHAT_HANDOFF.md` (protocolo/historial entre chats).
 - Los specs y ADR versionados prevalecen sobre mensajes de chat o memorias externas.
 
 ## Cambios

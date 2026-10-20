@@ -15,13 +15,15 @@ Esta guia ordena como leer, mantener y convertir la documentacion de VetLite en 
 7. `docs/REPORTING_AND_METRICS.md`: entiende que preguntas responder con datos.
 8. `docs/adr/`: revisa decisiones tecnicas importantes.
 9. `docs/SETUP_LOG.md`: consulta el historial operativo del proyecto.
-10. `docs/CHAT_HANDOFF.md`: usa el formato correcto para coordinar chats.
-11. `docs/agent-evals/`: revisa evidencia antes de adoptar tooling para agentes.
+10. `docs/SESSION_HANDOFF.md`: recupera el estado de la última sesión y su siguiente paso.
+11. `docs/CHAT_HANDOFF.md`: usa el protocolo de coordinación entre chats.
+12. `docs/agent-evals/`: revisa evidencia antes de adoptar tooling para agentes.
 
 ## Criterios de mantenimiento
 
 - Actualizar `README.md` cuando cambie la forma de ejecutar, entender o presentar el proyecto.
 - Actualizar `docs/SETUP_LOG.md` cuando se complete un hito o avance relevante.
+- Reemplazar `docs/SESSION_HANDOFF.md` al cerrar cada sesión material; no convertirlo en un changelog paralelo.
 - Crear un ADR cuando se tome una decision tecnica dificil de revertir.
 - Enlazar el identificador OpenSpec desde el ADR cuando ambos documenten el mismo cambio.
 - Mantener documentos cortos, con secciones editables y lenguaje claro.

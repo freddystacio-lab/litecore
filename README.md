@@ -347,6 +347,7 @@ La documentacion base vive en `docs/` y permite entender VetLite como producto, 
 - `docs/VetLite_QA_Test_Cases.xlsx`: matriz editable de casos, resultados esperados, comentarios y evidencia.
 - `docs/adr/0001-use-nestjs-prisma-postgresql.md`: primera decision arquitectonica registrada.
 - `docs/CHAT_HANDOFF.md`: formato para reportar avances entre chats.
+- `docs/SESSION_HANDOFF.md`: instantánea reemplazable de la última sesión y siguiente paso conocido.
 
 ## Requisitos
 
