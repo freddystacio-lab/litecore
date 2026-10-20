@@ -1,5 +1,14 @@
 # Chat Handoff
 
+## Estabilizacion 2026-10-05
+
+Ver [handoff de seguridad y QA](handoffs/ESTABILIZACION_SEGURIDAD_QA_2026_10_05_HANDOFF.md).
+2FA/CAPTCHA se declaran no disponibles en UI/API/runtime. Lint/build y pruebas
+dirigidas sin DB pasaron; QA integral pendiente por fallo de Docker `dockerInference`.
+No tratar la suite ampliada como ejecutada ni reemplazar resultados anteriores del Excel.
+Recorrido del usuario: [QA manual](QA_MANUAL_ESTABILIZACION.md).
+Diseno propuesto, aun no implementado: [opciones UI](DESIGN_OPTIONS_UI.md).
+
 ## Para que sirve este documento
 
 Este documento define como deben reportar avances los chats especializados de VetLite al chat base. El objetivo es mantener el proyecto ordenado, evitar choques entre procesos y permitir una revision global despues de cada hito o bloque tecnico.

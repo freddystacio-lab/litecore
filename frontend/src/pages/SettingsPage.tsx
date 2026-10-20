@@ -718,23 +718,33 @@ export function SettingsPage() {
                   label="Ventas"
                   registration={register('modules.sales')}
                 />
-                <ToggleField
-                  disabled={!canEdit}
-                  label="2FA requerido"
-                  registration={register('security.twoFactorRequired')}
-                />
-                <ToggleField
-                  disabled={!canEdit}
-                  label="Captcha requerido"
-                  registration={register('security.captchaRequired')}
-                />
-                <ToggleField
-                  disabled={!canEdit}
-                  label="Reset de password"
-                  registration={register('security.passwordResetEnabled')}
-                />
+                <label className="toggle-field">
+                  <input type="checkbox" disabled checked={false} readOnly />
+                  <span aria-hidden="true" />
+                  <strong>2FA - No disponible</strong>
+                </label>
+                <label className="toggle-field">
+                  <input type="checkbox" disabled checked={false} readOnly />
+                  <span aria-hidden="true" />
+                  <strong>CAPTCHA - No disponible</strong>
+                </label>
+                <div className="field">
+                  <strong>Recuperacion de clave</strong>
+                  <span>No configurable desde esta pantalla</span>
+                </div>
               </div>
             </SettingsSection>
+
+            {(settings?.security.unsupportedConfiguredFeatures?.length ||
+              settings?.security.twoFactorRequired ||
+              settings?.security.captchaRequired) ? (
+              <div className="form-alert" role="status">
+                Hay preferencias antiguas de 2FA o CAPTCHA guardadas como activas,
+                pero no ofrecen proteccion. {canEdit
+                  ? 'Guarda la configuracion para dejarlas desactivadas.'
+                  : 'Un administrador puede corregir estas preferencias.'}
+              </div>
+            ) : null}
 
             {saveMutation.error ? (
               <FormAlert
@@ -1218,9 +1228,9 @@ function getSettingsFormDefaults(
       sales: settings?.modules.sales ?? true,
     },
     security: {
-      captchaRequired: settings?.security.captchaRequired ?? false,
+      captchaRequired: false,
       passwordResetEnabled: settings?.security.passwordResetEnabled ?? true,
-      twoFactorRequired: settings?.security.twoFactorRequired ?? false,
+      twoFactorRequired: false,
     },
     privacySettings: {
       activePurposes:
@@ -1281,7 +1291,10 @@ function toSettingsInput(values: SettingsFormValues): BusinessSettingsInput {
       timeZone: values.localization.timeZone.trim(),
     },
     modules: values.modules,
-    security: values.security,
+    security: {
+      twoFactorRequired: false,
+      captchaRequired: false,
+    },
     privacySettings: {
       activePurposes: values.privacySettings.activePurposes.map((item) => ({
         active: item.active,

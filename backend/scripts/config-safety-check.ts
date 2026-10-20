@@ -54,7 +54,17 @@ async function main(): Promise<void> {
   );
 
   await verifyDemoMode();
-  console.log('Config safety summary: 5/5 passed.');
+  await expectStartupFailure(
+    'unimplemented 2FA cannot be enabled even with a valid method',
+    { APP_ENV: 'test', AUTH_ENABLED: '1', AUTH_REQUIRE_2FA: '1', AUTH_2FA_METHOD: 'totp', PORT: '3196' },
+    'AUTH_REQUIRE_2FA=1 is not supported',
+  );
+  await expectStartupFailure(
+    'unimplemented CAPTCHA cannot be enabled even with a valid provider',
+    { APP_ENV: 'test', AUTH_ENABLED: '1', CAPTCHA_ENABLED: '1', CAPTCHA_PROVIDER: 'turnstile', PORT: '3197' },
+    'CAPTCHA_ENABLED=1 is not supported',
+  );
+  console.log('Config safety summary: 7/7 passed.');
 }
 
 async function expectStartupFailure(
@@ -112,6 +122,10 @@ function start(environment: Record<string, string>): StartedProcess {
     cwd: process.cwd(),
     env: {
       ...process.env,
+      AUTH_REQUIRE_2FA: '0',
+      AUTH_2FA_METHOD: 'none',
+      CAPTCHA_ENABLED: '0',
+      CAPTCHA_PROVIDER: 'none',
       ...environment,
     },
     stdio: ['ignore', 'ignore', 'pipe'],

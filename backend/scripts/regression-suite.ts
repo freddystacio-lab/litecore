@@ -434,6 +434,49 @@ async function runFoundationAndAuthTests(): Promise<void> {
 }
 
 async function runBusinessSettingsTests(): Promise<void> {
+  await check('SET-SEC-001', 'Business settings', 'Unavailable security flags cannot be enabled', '400 and no partial updates', async () => {
+    const before = await prisma.businessSettings.findUnique({ where: { id: 'default' } });
+    for (const security of [{ twoFactorRequired: true }, { captchaRequired: true }, { twoFactorRequired: true, captchaRequired: true }]) {
+      const response = await api('PATCH', '/business-settings', {
+        token: adminToken,
+        body: { businessName: 'Must not persist', security },
+      });
+      assertError(response, 400, 'SECURITY_FEATURE_UNAVAILABLE');
+    }
+    const after = await prisma.businessSettings.findUnique({ where: { id: 'default' } });
+    assert(JSON.stringify(before) === JSON.stringify(after), 'Rejected settings must not partially persist');
+    return 'Both flags rejected before persistence';
+  });
+
+  await check('SET-SEC-002', 'Business settings', 'Legacy security flags report actual state and allow explicit cleanup', 'Read-only warning, ADMIN cleanup, STAFF denied', async () => {
+    const before = await prisma.businessSettings.upsert({
+      where: { id: 'default' }, update: {}, create: { id: 'default' },
+    });
+    try {
+      await prisma.businessSettings.update({ where: { id: 'default' }, data: { twoFactorRequired: true, captchaRequired: true } });
+      const legacy = await prisma.businessSettings.findUniqueOrThrow({ where: { id: 'default' } });
+      type SecurityResponse = { security: { twoFactorRequired: boolean; captchaRequired: boolean; unsupportedConfiguredFeatures: string[] } };
+      for (const token of [adminToken, staffToken]) {
+        const response = await api<SecurityResponse>('GET', '/business-settings', { token });
+        assertStatus(response.status, 200);
+        const security = response.json.data?.security;
+        assert(security?.twoFactorRequired === false && security?.captchaRequired === false, 'API must never claim unsupported protection');
+        assert(security?.unsupportedConfiguredFeatures.includes('twoFactorRequired') && security?.unsupportedConfiguredFeatures.includes('captchaRequired'), 'Legacy flags must be reported');
+      }
+      assert(JSON.stringify(legacy) === JSON.stringify(await prisma.businessSettings.findUniqueOrThrow({ where: { id: 'default' } })), 'Reading must not silently change legacy configuration');
+      const body = { security: { twoFactorRequired: false, captchaRequired: false } };
+      assertError(await api('PATCH', '/business-settings', { token: staffToken, body }), 403, 'AUTH_ROLE_DENIED');
+      const cleaned = await api<SecurityResponse>('PATCH', '/business-settings', { token: adminToken, body });
+      assertStatus(cleaned.status, 200);
+      assert(cleaned.json.data?.security.unsupportedConfiguredFeatures.length === 0, 'Cleanup must clear warning');
+      const saved = await prisma.businessSettings.findUniqueOrThrow({ where: { id: 'default' } });
+      assert(!saved.twoFactorRequired && !saved.captchaRequired, 'Explicit cleanup must persist');
+    } finally {
+      await prisma.businessSettings.update({ where: { id: 'default' }, data: { twoFactorRequired: before.twoFactorRequired, captchaRequired: before.captchaRequired } });
+    }
+    return 'Legacy data remains until an ADMIN explicitly disables it';
+  });
+
   await check('SET-001', 'Business settings', 'Authenticated user can read settings', '200 without technical secrets', async () => {
     const response = await api<{
       privacySettings?: {

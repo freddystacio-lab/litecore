@@ -170,6 +170,7 @@ export type BusinessSettingsResponse = {
     twoFactorRequired: boolean;
     captchaRequired: boolean;
     passwordResetEnabled: boolean;
+    unsupportedConfiguredFeatures: string[];
   };
   privacySettings: BusinessPrivacySettings;
   createdAt: Date;
@@ -203,6 +204,13 @@ export class BusinessSettingsService {
     input: UpdateBusinessSettingsDto,
     context?: BusinessSettingsOperationContext,
   ): Promise<BusinessSettingsResponse> {
+    if (input.security?.twoFactorRequired === true || input.security?.captchaRequired === true) {
+      throw new BadRequestException({
+        code: 'SECURITY_FEATURE_UNAVAILABLE',
+        message: 'Two-factor authentication and CAPTCHA are not available. These settings can only be disabled.',
+      });
+    }
+
     if (input.localization?.timeZone !== undefined) {
       this.assertValidTimeZone(input.localization.timeZone);
     }
@@ -358,8 +366,12 @@ export class BusinessSettingsService {
         quotes: settings.quotesModuleEnabled,
       },
       security: {
-        twoFactorRequired: settings.twoFactorRequired,
-        captchaRequired: settings.captchaRequired,
+        twoFactorRequired: false,
+        captchaRequired: false,
+        unsupportedConfiguredFeatures: [
+          ...(settings.twoFactorRequired ? ['twoFactorRequired'] : []),
+          ...(settings.captchaRequired ? ['captchaRequired'] : []),
+        ],
         passwordResetEnabled: settings.passwordResetEnabled,
       },
       privacySettings: this.normalizePrivacySettings(settings.privacySettings),

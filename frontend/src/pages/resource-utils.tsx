@@ -92,6 +92,10 @@ export function getApiErrorMessage(error: unknown, fallback: string) {
     return fallback;
   }
 
+  if (error.code === 'SECURITY_FEATURE_UNAVAILABLE') {
+    return '2FA y CAPTCHA aun no estan disponibles. No se guardaron los cambios.';
+  }
+
   if (error.code === 'API_UNAVAILABLE') {
     return 'No pudimos conectar con el servicio. Intenta nuevamente en unos momentos.';
   }

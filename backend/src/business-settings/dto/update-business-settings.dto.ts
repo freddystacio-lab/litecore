@@ -236,6 +236,7 @@ class UpdateBusinessSettingsModulesDto {
 
 class UpdateBusinessSettingsSecurityDto {
   @ApiPropertyOptional({
+    description: 'Only false is supported. True returns SECURITY_FEATURE_UNAVAILABLE.',
     example: false,
   })
   @ValidateIf((_, value) => value !== undefined)
@@ -243,6 +244,7 @@ class UpdateBusinessSettingsSecurityDto {
   twoFactorRequired?: boolean;
 
   @ApiPropertyOptional({
+    description: 'Only false is supported. True returns SECURITY_FEATURE_UNAVAILABLE.',
     example: false,
   })
   @ValidateIf((_, value) => value !== undefined)
@@ -254,6 +256,7 @@ class UpdateBusinessSettingsSecurityDto {
   })
   @ValidateIf((_, value) => value !== undefined)
   @IsBoolean()
+  // Legacy preference retained for API compatibility; Auth does not enforce it.
   passwordResetEnabled?: boolean;
 }
 

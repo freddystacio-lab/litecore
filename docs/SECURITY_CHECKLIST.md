@@ -13,6 +13,19 @@ Cuando se referencien controles ASVS en tareas o issues, usar identificadores co
 
 ## Estado actual del proyecto
 
+- 2026-10-05: 2FA/CAPTCHA no implementados, controles deshabilitados en UI.
+  PATCH de negocio rechaza activacion con `SECURITY_FEATURE_UNAVAILABLE` antes
+  de persistir cualquier cambio. GET devuelve estado efectivo false y lista
+  `unsupportedConfiguredFeatures` si existian preferencias antiguas true.
+  La lectura no corrige silenciosamente esos registros; ADMIN puede guardar false.
+  Runtime rechaza `AUTH_REQUIRE_2FA=1` y `CAPTCHA_ENABLED=1`, incluso con proveedor
+  configurado. No se modificaron `.env` reales ni el schema.
+  Se retiro tambien el interruptor de recuperacion de clave: el campo legacy
+  `passwordResetEnabled` no es aplicado por Auth. El flujo existente se conserva;
+  no se ofrece ese campo como control efectivo.
+  Lint/build y verificaciones aisladas con persistencia/API simuladas OK;
+  regresion con DB pendiente por Docker. Ver handoff de estabilizacion 2026-10-05.
+
 - Hito 26.2 registra el giro estrategico a LiteCore: VetLite queda como preset
   vertical VET sobre una base reusable. Este giro es documental y no reduce
   autenticacion, autorizacion, validacion, auditoria, metadata segura,

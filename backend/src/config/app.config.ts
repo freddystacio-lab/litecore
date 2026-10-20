@@ -262,19 +262,15 @@ function assertValidFeatureFlags(input: {
     throw new Error('RATE_LIMIT_ENABLED=1 is required in production.');
   }
 
-  if (input.authRequireTwoFactor && !input.authEnabled) {
-    throw new Error('AUTH_REQUIRE_2FA=1 requires AUTH_ENABLED=1.');
-  }
-
-  if (input.authRequireTwoFactor && input.authTwoFactorMethod === 'none') {
+  if (input.authRequireTwoFactor) {
     throw new Error(
-      'AUTH_REQUIRE_2FA=1 requires AUTH_2FA_METHOD=email or totp.',
+      'AUTH_REQUIRE_2FA=1 is not supported: two-factor authentication is not implemented.',
     );
   }
 
-  if (input.captchaEnabled && input.captchaProvider === 'none') {
+  if (input.captchaEnabled) {
     throw new Error(
-      'CAPTCHA_ENABLED=1 requires CAPTCHA_PROVIDER=turnstile or recaptcha.',
+      'CAPTCHA_ENABLED=1 is not supported: CAPTCHA verification is not implemented.',
     );
   }
 }

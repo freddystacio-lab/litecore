@@ -352,6 +352,7 @@ export type BusinessSettings = {
   security: {
     twoFactorRequired: boolean;
     captchaRequired: boolean;
+    unsupportedConfiguredFeatures?: string[];
     passwordResetEnabled: boolean;
   };
   privacySettings: BusinessPrivacySettings;

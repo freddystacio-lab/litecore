@@ -212,21 +212,28 @@ class BusinessSettingsModulesDto {
 
 class BusinessSettingsSecurityDto {
   @ApiProperty({
-    description: 'Business-level future flag. Runtime Auth env flags remain separate.',
+    description: 'Always false: two-factor authentication is not implemented.',
     example: false,
   })
   twoFactorRequired!: boolean;
 
   @ApiProperty({
     description:
-      'Business-level future flag. Runtime Captcha env flags remain separate.',
+      'Always false: CAPTCHA verification is not implemented.',
     example: false,
   })
   captchaRequired!: boolean;
 
   @ApiProperty({
+    description: 'Legacy flags stored as true but not enforced. Save both flags as false to clear them explicitly.',
+    type: [String],
+    example: [],
+  })
+  unsupportedConfiguredFeatures!: string[];
+
+  @ApiProperty({
     description:
-      'Business-level flag for future password reset behavior. Runtime endpoint availability still depends on implemented backend flows.',
+        'Legacy preference only. It does not enable or disable password reset endpoints. Not an effective security control.',
     example: true,
   })
   passwordResetEnabled!: boolean;
