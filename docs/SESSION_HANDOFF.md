@@ -4,7 +4,7 @@
 
 - Objetivo: unificar las dos copias del proyecto y empezar a ordenarlo según las skills de WSL (fases 0 y 1 del plan, en `docs/tasks/`).
 - `main` = `e30fa6c` (`fix(security): declare unimplemented 2FA and CAPTCHA unavailable`): incorpora la estabilización del 2026-10-05 que solo existía sin commit en la copia original (`C:\Users\jorge\Documents\Codex\2026-05-28\hola-codex-soy-freddy-gusto-te`). 2FA/CAPTCHA se rechazan en runtime, API (`SECURITY_FEATURE_UNAVAILABLE`) y UI. Ver `docs/handoffs/ESTABILIZACION_SEGURIDAD_QA_2026_10_05_HANDOFF.md`.
-- Tablero creado en `docs/tasks/README.md` con 9 tarjetas: 01, 02 y 03 integradas en `main`; 04–09 pendientes. 05 requiere autorización (actúa fuera del repositorio).
+- Tablero creado en `docs/tasks/README.md` con 9 tarjetas: 01–04 integradas en `main` (04 eliminó las ramas y worktrees piloto de Herdr, ya contenidos en `main` salvo `07861dc`, descartado por repetir resultados); 05–09 pendientes. 05 requiere autorización (actúa fuera del repositorio).
 - También se confirman las correcciones documentales del 2026-10-14 (`AGENTS.md`, `README.md`, `docs/ARCHITECTURE.md`, `docs/DOCUMENTATION_GUIDE.md`).
 - No se cambió Prisma, dependencias ni datos. Sin push: `origin` no tiene estos commits.
 
@@ -19,7 +19,7 @@
 ## Siguiente paso
 
 1. Con Docker Desktop activo: `cd backend && npm run test:qa`, y el recorrido de `docs/QA_MANUAL_ESTABILIZACION.md`.
-2. Continuar con 04, 05, 06 y 08 (ya listas) según `docs/tasks/README.md`.
+2. Continuar con 05, 06 y 08 (ya listas) según `docs/tasks/README.md`.
 
 ## Lectura recomendada
 
