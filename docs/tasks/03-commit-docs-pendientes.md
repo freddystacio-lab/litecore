@@ -1,6 +1,6 @@
 # 03 · Confirmar documentación pendiente y estas tarjetas
 
-- Estado: en revisión (commit en la rama; falta integrar en `main`, requiere autorización)
+- Estado: integrada (autorizada por el usuario el 2026-10-20; fast-forward a `main`, sin push)
 - Fase: base (secuencial)
 - Ejecutor: codex-high
 - Depende de: 02
@@ -41,7 +41,7 @@ Los cambios documentales que estaban sin commit en WSL y el tablero `docs/tasks/
 - Contrato de handoff: `~/.agents/skills/project-kickoff/references/project-documentation-contract.md`.
 
 ## Entrega (la completa el trabajador)
-- SHA final: el commit `docs: record session handoff and ordering task board` en `fix/docs-session-handoff-and-tasks` (un commit no puede contener su propio SHA; consultarlo con `git log -1 fix/docs-session-handoff-and-tasks`).
+- SHA final: `76ed312` (`docs: record session handoff and ordering task board`), más el commit siguiente que marca esta tarjeta como integrada; ambos llegaron a `main` por fast-forward desde `fix/docs-session-handoff-and-tasks`.
 - Archivos tocados: `AGENTS.md`, `README.md`, `docs/ARCHITECTURE.md`, `docs/DOCUMENTATION_GUIDE.md`, `docs/SESSION_HANDOFF.md`, `docs/tasks/` (README y tarjetas 01–09).
 - Comandos ejecutados y resultado (2026-10-20):
   - Revisión de `git diff` por archivo → cambios coherentes con la sesión del 2026-10-14 y el tablero.
@@ -49,4 +49,4 @@ Los cambios documentales que estaban sin commit en WSL y el tablero `docs/tasks/
   - Verificación de enlaces Markdown → 0 rotos.
   - `git status -s` tras el commit → limpio.
   - Lint/build: no aplica (solo documentación).
-- Riesgos, dudas y decisiones pendientes: integrar en `main` requiere autorización; hasta entonces las tarjetas 04, 06 y 08 no están listas.
+- Riesgos, dudas y decisiones pendientes: ninguno. Con esta integración quedan listas las tarjetas 04, 05, 06 y 08. Push a `origin` no autorizado.

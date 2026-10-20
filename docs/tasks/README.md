@@ -10,7 +10,7 @@ Una tarjeta está lista cuando todas sus dependencias están en estado `integrad
 | --- | --- | --- | --- | --- | --- |
 | 01 | [Quitar trailer de coautoría IA del commit del fix](01-quitar-trailer-coautoria.md) | base | codex-high | ninguna | integrada (`e30fa6c`) |
 | 02 | [Integrar fix 2FA/CAPTCHA en main](02-integrar-fix-2fa-captcha.md) | base | codex-high | 01 | integrada (`main` = `e30fa6c`, sin push) |
-| 03 | [Confirmar documentación pendiente y estas tarjetas](03-commit-docs-pendientes.md) | base | codex-high | 02 | en revisión (rama `fix/docs-session-handoff-and-tasks`) |
+| 03 | [Confirmar documentación pendiente y estas tarjetas](03-commit-docs-pendientes.md) | base | codex-high | 02 | integrada (`76ed312`, sin push) |
 | 04 | [Cerrar ramas y worktrees piloto de Herdr](04-cerrar-pilotos-herdr.md) | base | codex-high | 03 | pendiente |
 | 05 | [Retirar la copia original en Documents\Codex](05-retirar-copia-original.md) | base | codex-high | 02 | pendiente (requiere autorización) |
 | 06 | [Crear docs/PROJECT_CONTEXT.md](06-project-context.md) | paralela | free | 03 | pendiente |
