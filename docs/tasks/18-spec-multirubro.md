@@ -11,6 +11,19 @@
 ## Objetivo
 Una propuesta OpenSpec aprobable que defina cómo LiteCore soporta varios rubros por organización. Debe estar lista **antes** de empezar la multiempresa (F2), porque ambas cosas se migran juntas (D1, D10).
 
+## Decisiones de entrada (D3, decidida por el usuario el 2026-10-21)
+- Base compartida con `organizationId` en cada tabla de negocio y Row-Level Security de PostgreSQL obligatorio, como segunda barrera además del filtro en el código.
+- Una cuenta con email único global puede pertenecer a varias organizaciones (membresía con rol por organización).
+- Todos entran por la misma URL y eligen la organización tras el login; se puede cambiar sin cerrar sesión.
+- Sin bases dedicadas por cliente por ahora.
+- Datos del código actual para el diseño:
+  - 33 modelos sin identificador de organización;
+  - 243 llamadas Prisma en 28 archivos, todas a través de un único `PrismaService` (punto natural para fijar la organización en cada consulta);
+  - 25 transacciones y 11 consultas SQL crudas que también deben quedar filtradas;
+  - reglas únicas que hoy son globales y deben pasar a ser por organización: `Tutor.email`, `Service.name`, `Quote.number`, `Sale.number`, `CustomFieldDefinition(entityType, key)`, `Notification.dedupeKey` y una sola caja abierta;
+  - adjuntos en `backend/uploads/` sin prefijo por organización.
+- A validar en la spec: cómo aplicar RLS con Prisma 6.19 (organización fijada por transacción o con una extensión del cliente), su costo en rendimiento, y el rol de base de datos sin `BYPASSRLS` para la app.
+
 ## Alcance
 - Cambio OpenSpec en `openspec/changes/<id>/` (propuesta, requisitos, diseño, tareas), siguiendo `.agents/skills/spec-change` y `openspec/config.yaml`. Debe resolver:
   1. **Preset por organización:** registro de presets (VET, STOCK y SERVICES como primeros), qué define cada uno (etiquetas, módulos activos, navegación, seed y plantillas de documentos y recordatorios) y cómo se asigna a una organización (al alta, sin cambios posteriores o con migración controlada).

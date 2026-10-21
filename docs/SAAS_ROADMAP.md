@@ -24,8 +24,9 @@ Fecha: 2026-10-21. Plan hacia adelante; `docs/ROADMAP.md` es el historial de hit
 
 ```
 F0 Orden ─► F1 Foco, deuda y base multi-rubro ─► F2 Multiempresa + preset por organización ─► F3 Producción ─► F5 Recordatorios ─► F6 Negocio SaaS ─► F7 Crecimiento
-                                                        │
-                                                        └─► F4 Segunda vertical (StockLite) — puede avanzar en paralelo con F3
+                  │                                     │
+                  └─► Demo pública gratuita             └─► F4 Segunda vertical (StockLite) — puede avanzar en paralelo con F3
+                      (después de la tarjeta 10)
 ```
 
 Reglas:
@@ -61,10 +62,29 @@ Reglas:
   - la spec multi-rubro está aprobada.
 - **Tamaño:** M–L.
 
+### Demo — Demo pública gratuita (en paralelo con la F1, después de la tarjeta 10)
+
+- **Objetivo:** una demo accesible por internet para mostrar el producto, sin costo, con **solo datos inventados**.
+- **Stack (D4):** frontend estático en Cloudflare Pages; backend NestJS en Render Free; PostgreSQL en Neon Free; adjuntos y PDFs en Cloudflare R2.
+- **Límites aceptados (verificados 2026-10-21):**
+  - Render Free duerme tras 15 minutos sin tráfico, tarda cerca de 1 minuto en despertar y borra sus archivos locales;
+  - Neon Free tiene 0,5 GB y unas 100 horas de cómputo al mes, y se suspende tras 5 minutos;
+  - R2 tiene 10 GB gratis; Cloudflare puede pedir un medio de pago para activarlo;
+  - sin respaldos útiles.
+- **Incluye:**
+  - almacenamiento de adjuntos y PDFs compatible con S3 (R2), detrás de una interfaz que mantenga el disco local como opción de desarrollo; es trabajo de la F3 adelantado;
+  - variables de entorno por ambiente;
+  - CORS y URL de API para el dominio de la demo;
+  - seed demo con datos ficticios;
+  - aviso visible de "entorno de demostración".
+- **Fuera de alcance:** clientes reales, multiempresa y datos personales reales.
+- **Terminado cuando:** la demo carga desde internet, permite el recorrido R01–R12 con datos ficticios y los adjuntos sobreviven a que el backend se duerma.
+- **Requiere autorización:** crear cuentas o proyectos en Cloudflare, Render y Neon, y cada despliegue.
+
 ### F2 — Multiempresa + preset por organización (crítica)
 
 - **Objetivo:** varias organizaciones, de distintos rubros, en la misma instalación, sin ver datos ajenos.
-- **Recomendación:** base compartida con `organizationId` en cada tabla de negocio, más Row-Level Security de PostgreSQL (D3).
+- **Modelo (D3, decidido):** base compartida con `organizationId` en cada tabla de negocio, más Row-Level Security de PostgreSQL; membresías usuario ↔ organización; selector de organización tras el login.
 - **Incluye:**
   - modelos `Organization` (con su preset vertical) y membresía (usuario ↔ organización ↔ rol);
   - `BusinessSettings` por organización;
@@ -84,8 +104,8 @@ Reglas:
 
 - **Objetivo:** operar clientes reales con seguridad y recuperación.
 - **Incluye:**
-  - **Hosting y base de datos:** hosting (D4) y PostgreSQL administrado con restauración a un punto en el tiempo, **probada**.
-  - **Almacenamiento:** externo para adjuntos y PDFs.
+  - **Hosting y base de datos:** hosting de producción (D4, pendiente: presentar antes opciones con costos al usuario) y PostgreSQL administrado con restauración a un punto en el tiempo, **probada**.
+  - **Almacenamiento:** externo para adjuntos y PDFs (R2 ya integrado en la demo; aquí se configura para producción).
   - **CI y ambientes:** CI con lint, build y `test:qa`; ambiente de staging.
   - **Observabilidad:** logs, métricas y alertas.
   - **Sesiones:** cookies `httpOnly` con renovación.
@@ -109,8 +129,8 @@ Reglas:
 
 ### F5 — Recordatorios que salen de la app
 
-- **Objetivo:** recordatorios por WhatsApp o email para cualquier rubro (vacunas en VetLite, reposición o seguimiento en otros).
-- **Incluye:** scheduler persistente, proveedor (D5), consentimiento y opt-out, plantillas por preset, registro de envíos y límites por organización.
+- **Objetivo:** recordatorios por email para cualquier rubro (vacunas en VetLite, reposición o seguimiento en otros); WhatsApp en una etapa posterior (D5).
+- **Incluye:** scheduler persistente, proveedor de email (D5: recomendado Resend), consentimiento y opt-out, plantillas por preset, registro de envíos y límites por organización. El diseño deja un canal "WhatsApp" previsto, sin implementarlo.
 - **Terminado cuando:** un recordatorio vencido genera un único envío trazable, respeta el opt-out y los fallos se reintentan sin duplicar.
 - **Tamaño:** M.
 
@@ -120,7 +140,7 @@ Reglas:
 - **Incluye:**
   - alta autoservicio **eligiendo rubro** (preset), con verificación de email, onboarding e invitación del equipo;
   - planes que activan módulos por organización;
-  - período de prueba y cobro recurrente (D6);
+  - período de prueba y cobro recurrente con suscripciones de Mercado Pago (D6);
   - términos, privacidad y acuerdo de tratamiento de datos;
   - exportación y baja por organización;
   - panel interno de administración con suplantación auditada.
@@ -151,11 +171,11 @@ Reglas:
 | --- | --- | --- | --- |
 | D1 | Producto multi-rubro | Todas | **Decidido (2026-10-21):** multi-rubro sí o sí |
 | D2 | Bandera del módulo "Pagos" | F1 | **Decidido:** eliminarla; pagos y caja quedan bajo Ventas |
-| D3 | Modelo multiempresa | F2 | Pendiente. Recomendación: base compartida + `organizationId` + RLS |
-| D4 | Hosting y proveedor de base de datos | F3 | Pendiente |
-| D5 | Proveedor de WhatsApp y email | F5 | Pendiente |
-| D6 | Proveedor de cobro recurrente | F6 | Pendiente (evaluar con `tool-adoption-audit`) |
-| D7 | Boleta electrónica SII | F7 | Pendiente |
+| D3 | Modelo multiempresa | F2 | **Decidido (2026-10-21):** base compartida con `organizationId` en cada tabla + Row-Level Security obligatorio. Una cuenta (email único global) puede pertenecer a varias organizaciones mediante membresías con rol por organización. Acceso por la misma URL y selector de organización tras el login (subdominios, más adelante si hace falta). Sin bases dedicadas por ahora |
+| D4 | Hosting y proveedor de base de datos | Demo / F3 | **Demo (decidido 2026-10-21):** gratis, con frontend en Cloudflare Pages, backend en Render Free y PostgreSQL en Neon Free; adjuntos en Cloudflare R2, adelantado de la F3. **Producción: pendiente**; el usuario pide opciones reales con costos antes de la F3 |
+| D5 | Proveedor de WhatsApp y email | F5 | **Decidido (2026-10-21):** solo email primero (recomendado Resend; Amazon SES si crece el volumen); WhatsApp más adelante, cuando los clientes lo pidan |
+| D6 | Proveedor de cobro recurrente | F6 | **Decidido (2026-10-21):** suscripciones de Mercado Pago Chile. Comisiones por confirmar con Mercado Pago; evaluar con `tool-adoption-audit` antes de integrar |
+| D7 | Boleta electrónica SII | F7 | **Decidido (2026-10-21):** por ahora no. Solo comprobantes internos no tributarios; integrar un proveedor cuando las primeras organizaciones lo pidan |
 | D8 | Columnas de 2FA y CAPTCHA | F1/F7 | **Decidido:** se mantienen como "No disponible" hasta implementar 2FA; se retira `passwordResetEnabled` |
 | D9 | Descuento | F1 | **Decidido (2026-10-21):** descuento real en cotizaciones y ventas, monto fijo, solo ADMIN, tope = subtotal (tarjeta 12) |
 | D10 | Renombre de modelos al vocabulario LiteCore | F1 (spec) / F2 (migración) | Pendiente de la spec (tarjeta 18). Recomendación: hacerlo junto con la multiempresa |
