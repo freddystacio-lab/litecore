@@ -22,6 +22,7 @@ import { useForm } from 'react-hook-form';
 import { Link } from 'react-router-dom';
 import { z } from 'zod';
 import {
+  getCustomFieldValues,
   listTutors,
   subjectsApi,
   type Attachment,
@@ -60,7 +61,6 @@ import {
 import {
   CustomFieldValuesEditor,
   CustomFieldValuesSummary,
-  getCompatibleCustomFieldValues,
 } from './custom-fields-ui';
 
 const petSexLabels: Record<PetSex, string> = {
@@ -174,8 +174,8 @@ export function PetsPage() {
   const customFieldValueQueries = useQueries({
     queries: pets.map((pet) => ({
       enabled: Boolean(token),
-      queryFn: () => getCompatibleCustomFieldValues(token!, 'SUBJECT', pet.id),
-      queryKey: ['custom-field-values', 'SUBJECT', pet.id, 'compatible'],
+      queryFn: () => getCustomFieldValues(token!, 'SUBJECT', pet.id),
+      queryKey: ['custom-field-values', 'SUBJECT', pet.id],
     })),
   });
   const tutorsById = useMemo(() => buildTutorsById(tutors), [tutors]);

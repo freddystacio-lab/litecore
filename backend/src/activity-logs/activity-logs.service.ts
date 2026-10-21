@@ -37,9 +37,7 @@ export class ActivityLogsService {
   ): Promise<ActivityLogResponse[]> {
     return this.prisma.activityLog.findMany({
       where: {
-        entityType: {
-          in: this.compatibleEntityTypes(entityType),
-        },
+        entityType,
         entityId,
       },
       select: activityLogSelect,
@@ -50,33 +48,6 @@ export class ActivityLogsService {
       ],
       take: 100,
     });
-  }
-
-  private compatibleEntityTypes(
-    entityType: ActivityLogEntityType,
-  ): ActivityLogEntityType[] {
-    switch (entityType) {
-      case ActivityLogEntityType.CUSTOMER:
-      case ActivityLogEntityType.TUTOR:
-        return [ActivityLogEntityType.TUTOR, ActivityLogEntityType.CUSTOMER];
-      case ActivityLogEntityType.SUBJECT:
-      case ActivityLogEntityType.PET:
-        return [ActivityLogEntityType.PET, ActivityLogEntityType.SUBJECT];
-      case ActivityLogEntityType.BOOKING:
-      case ActivityLogEntityType.APPOINTMENT:
-        return [
-          ActivityLogEntityType.APPOINTMENT,
-          ActivityLogEntityType.BOOKING,
-        ];
-      case ActivityLogEntityType.SUBJECT_RECORD:
-      case ActivityLogEntityType.CLINICAL_RECORD:
-        return [
-          ActivityLogEntityType.CLINICAL_RECORD,
-          ActivityLogEntityType.SUBJECT_RECORD,
-        ];
-      default:
-        return [entityType];
-    }
   }
 
   async record(input: RecordActivityLogInput): Promise<void> {

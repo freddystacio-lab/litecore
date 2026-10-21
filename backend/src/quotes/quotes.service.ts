@@ -1487,14 +1487,14 @@ export class QuotesService {
 
     if (quote.tutorId) {
       relatedTargets.push({
-        entityType: ActivityLogEntityType.TUTOR,
+        entityType: ActivityLogEntityType.CUSTOMER,
         entityId: quote.tutorId,
       });
     }
 
     if (quote.petId) {
       relatedTargets.push({
-        entityType: ActivityLogEntityType.PET,
+        entityType: ActivityLogEntityType.SUBJECT,
         entityId: quote.petId,
       });
     }

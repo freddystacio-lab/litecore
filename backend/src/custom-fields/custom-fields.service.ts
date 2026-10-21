@@ -45,14 +45,10 @@ const customFieldValueSelect = {
 
 const entityTypeToSystemEventEntityType: Record<CustomFieldEntityType, string> =
   {
-    [CustomFieldEntityType.TUTOR]: 'Tutor',
     [CustomFieldEntityType.CUSTOMER]: 'Tutor',
-    [CustomFieldEntityType.PET]: 'Pet',
     [CustomFieldEntityType.SUBJECT]: 'Pet',
-    [CustomFieldEntityType.APPOINTMENT]: 'Appointment',
     [CustomFieldEntityType.BOOKING]: 'Appointment',
     [CustomFieldEntityType.SERVICE]: 'Service',
-    [CustomFieldEntityType.CLINICAL_RECORD]: 'ClinicalRecord',
     [CustomFieldEntityType.SUBJECT_RECORD]: 'ClinicalRecord',
     [CustomFieldEntityType.REMINDER]: 'Reminder',
   };
@@ -61,15 +57,10 @@ const entityTypeToActivityLogEntityType: Record<
   CustomFieldEntityType,
   ActivityLogEntityType
 > = {
-  [CustomFieldEntityType.TUTOR]: ActivityLogEntityType.TUTOR,
   [CustomFieldEntityType.CUSTOMER]: ActivityLogEntityType.CUSTOMER,
-  [CustomFieldEntityType.PET]: ActivityLogEntityType.PET,
   [CustomFieldEntityType.SUBJECT]: ActivityLogEntityType.SUBJECT,
-  [CustomFieldEntityType.APPOINTMENT]: ActivityLogEntityType.APPOINTMENT,
   [CustomFieldEntityType.BOOKING]: ActivityLogEntityType.BOOKING,
   [CustomFieldEntityType.SERVICE]: ActivityLogEntityType.SERVICE,
-  [CustomFieldEntityType.CLINICAL_RECORD]:
-    ActivityLogEntityType.CLINICAL_RECORD,
   [CustomFieldEntityType.SUBJECT_RECORD]:
     ActivityLogEntityType.SUBJECT_RECORD,
   [CustomFieldEntityType.REMINDER]: ActivityLogEntityType.REMINDER,
@@ -774,18 +765,14 @@ export class CustomFieldsService {
   ): Promise<boolean> {
     switch (entityType) {
       case CustomFieldEntityType.CUSTOMER:
-      case CustomFieldEntityType.TUTOR:
         return this.existsById(this.prisma.tutor, entityId);
       case CustomFieldEntityType.SUBJECT:
-      case CustomFieldEntityType.PET:
         return this.existsById(this.prisma.pet, entityId);
       case CustomFieldEntityType.BOOKING:
-      case CustomFieldEntityType.APPOINTMENT:
         return this.existsById(this.prisma.appointment, entityId);
       case CustomFieldEntityType.SERVICE:
         return this.existsById(this.prisma.service, entityId);
       case CustomFieldEntityType.SUBJECT_RECORD:
-      case CustomFieldEntityType.CLINICAL_RECORD:
         return this.existsById(this.prisma.clinicalRecord, entityId);
       case CustomFieldEntityType.REMINDER:
         return this.existsById(this.prisma.reminder, entityId);

@@ -8,7 +8,7 @@ export class ActivityLogEntityParamDto {
   @ApiProperty({
     enum: ActivityLogEntityType,
     enumName: 'ActivityLogEntityType',
-    example: ActivityLogEntityType.PET,
+    example: ActivityLogEntityType.SUBJECT,
   })
   @Transform(({ value }) => enumString(value))
   @IsEnum(ActivityLogEntityType)

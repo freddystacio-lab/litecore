@@ -10,7 +10,7 @@ export class CustomFieldDefinitionResponseDto {
   @ApiProperty({
     enum: CustomFieldEntityType,
     enumName: 'CustomFieldEntityType',
-    example: CustomFieldEntityType.PET,
+    example: CustomFieldEntityType.SUBJECT,
   })
   entityType!: CustomFieldEntityType;
 
@@ -114,7 +114,7 @@ export class CustomFieldValuesResponseDto {
   @ApiProperty({
     enum: CustomFieldEntityType,
     enumName: 'CustomFieldEntityType',
-    example: CustomFieldEntityType.PET,
+    example: CustomFieldEntityType.SUBJECT,
   })
   entityType!: CustomFieldEntityType;
 

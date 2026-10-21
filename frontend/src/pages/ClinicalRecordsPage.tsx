@@ -18,6 +18,7 @@ import { useEffect, useMemo } from 'react';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 import {
+  getCustomFieldValues,
   listPets,
   subjectRecordsApi,
   type AuthUser,
@@ -46,7 +47,6 @@ import {
 import {
   CustomFieldValuesEditor,
   CustomFieldValuesSummary,
-  getCompatibleCustomFieldValues,
 } from './custom-fields-ui';
 
 const clinicalRecordSchema = z.object({
@@ -126,9 +126,6 @@ export function ClinicalRecordsPage() {
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: ['clinical-records'] }),
         queryClient.invalidateQueries({
-          queryKey: ['custom-field-values', 'CLINICAL_RECORD'],
-        }),
-        queryClient.invalidateQueries({
           queryKey: ['custom-field-values', 'SUBJECT_RECORD'],
         }),
       ]);
@@ -147,7 +144,7 @@ export function ClinicalRecordsPage() {
     queries: clinicalRecords.map((clinicalRecord) => ({
       enabled: Boolean(token),
       queryFn: () =>
-        getCompatibleCustomFieldValues(
+        getCustomFieldValues(
           token!,
           'SUBJECT_RECORD',
           clinicalRecord.id,
@@ -156,7 +153,6 @@ export function ClinicalRecordsPage() {
         'custom-field-values',
         'SUBJECT_RECORD',
         clinicalRecord.id,
-        'compatible',
       ],
     })),
   });

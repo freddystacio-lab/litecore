@@ -1,9 +1,9 @@
 import { Prisma, PrismaClient } from '@prisma/client';
-
-type LegacySummary = {
-  table: string;
-  legacyRows: number;
-};
+import {
+  countByText,
+  getLegacySummary,
+  legacyEntityTypeColumns,
+} from './litecore-enum-legacy-sql';
 
 type CountRow = {
   area: string;
@@ -51,135 +51,17 @@ function printRows<T extends Record<string, unknown>>(
   console.table(toPrintable(rows));
 }
 
-async function getLegacySummary(client: Prisma.TransactionClient): Promise<LegacySummary[]> {
-  const [
-    customFieldDefinitions,
-    customFieldValues,
-    attachments,
-    generatedDocuments,
-    generatedDocumentRelations,
-    activityLogs,
-  ] = await Promise.all([
-    client.customFieldDefinition.count({
-      where: {
-        entityType: { in: ['TUTOR', 'PET', 'APPOINTMENT', 'CLINICAL_RECORD'] },
-      },
-    }),
-    client.customFieldValue.count({
-      where: {
-        entityType: { in: ['TUTOR', 'PET', 'APPOINTMENT', 'CLINICAL_RECORD'] },
-      },
-    }),
-    client.attachment.count({
-      where: {
-        entityType: { in: ['TUTOR', 'PET', 'APPOINTMENT', 'CLINICAL_RECORD'] },
-      },
-    }),
-    client.generatedDocument.count({
-      where: {
-        entityType: { in: ['TUTOR', 'PET', 'APPOINTMENT', 'CLINICAL_RECORD'] },
-      },
-    }),
-    client.generatedDocument.count({
-      where: {
-        relatedEntityType: {
-          in: ['TUTOR', 'PET', 'APPOINTMENT', 'CLINICAL_RECORD'],
-        },
-      },
-    }),
-    client.activityLog.count({
-      where: {
-        entityType: { in: ['TUTOR', 'PET', 'APPOINTMENT', 'CLINICAL_RECORD'] },
-      },
-    }),
-  ]);
-
-  return [
-    { table: 'CustomFieldDefinition', legacyRows: customFieldDefinitions },
-    { table: 'CustomFieldValue', legacyRows: customFieldValues },
-    { table: 'Attachment', legacyRows: attachments },
-    { table: 'GeneratedDocument.entityType', legacyRows: generatedDocuments },
-    {
-      table: 'GeneratedDocument.relatedEntityType',
-      legacyRows: generatedDocumentRelations,
-    },
-    { table: 'ActivityLog', legacyRows: activityLogs },
-  ];
-}
-
 async function getDetailedCounts(client: Prisma.TransactionClient): Promise<CountRow[]> {
-  const [
-    customFieldDefinitionCounts,
-    customFieldValueCounts,
-    attachmentCounts,
-    generatedDocumentCounts,
-    generatedDocumentRelationCounts,
-    activityLogCounts,
-  ] = await Promise.all([
-    client.customFieldDefinition.groupBy({
-      by: ['entityType'],
-      _count: { _all: true },
-      orderBy: { entityType: 'asc' },
-    }),
-    client.customFieldValue.groupBy({
-      by: ['entityType'],
-      _count: { _all: true },
-      orderBy: { entityType: 'asc' },
-    }),
-    client.attachment.groupBy({
-      by: ['entityType'],
-      _count: { _all: true },
-      orderBy: { entityType: 'asc' },
-    }),
-    client.generatedDocument.groupBy({
-      by: ['entityType'],
-      _count: { _all: true },
-      orderBy: { entityType: 'asc' },
-    }),
-    client.generatedDocument.groupBy({
-      by: ['relatedEntityType'],
-      _count: { _all: true },
-      orderBy: { relatedEntityType: 'asc' },
-    }),
-    client.activityLog.groupBy({
-      by: ['entityType'],
-      _count: { _all: true },
-      orderBy: { entityType: 'asc' },
-    }),
-  ]);
-
-  return [
-    ...customFieldDefinitionCounts.map((row) => ({
-      area: 'CustomFieldDefinition.entityType',
-      value: row.entityType,
-      count: row._count._all,
-    })),
-    ...customFieldValueCounts.map((row) => ({
-      area: 'CustomFieldValue.entityType',
-      value: row.entityType,
-      count: row._count._all,
-    })),
-    ...attachmentCounts.map((row) => ({
-      area: 'Attachment.entityType',
-      value: row.entityType,
-      count: row._count._all,
-    })),
-    ...generatedDocumentCounts.map((row) => ({
-      area: 'GeneratedDocument.entityType',
-      value: row.entityType,
-      count: row._count._all,
-    })),
-    ...generatedDocumentRelationCounts.map((row) => ({
-      area: 'GeneratedDocument.relatedEntityType',
-      value: row.relatedEntityType,
-      count: row._count._all,
-    })),
-    ...activityLogCounts.map((row) => ({
-      area: 'ActivityLog.entityType',
-      value: row.entityType,
-      count: row._count._all,
-    })),
-  ];
+  const counts = await Promise.all(
+    legacyEntityTypeColumns.map(async ({ table, column }) =>
+      (await countByText(client, table, column)).map((row) => ({
+        area: `${table}.${column}`,
+        value: row.key,
+        count: row.count,
+      })),
+    ),
+  );
+  return counts.flat();
 }
 
 async function findBlockingCollisions(
@@ -196,10 +78,10 @@ async function findBlockingCollisions(
     join "CustomFieldDefinition" litecore
       on litecore.key = legacy.key
       and (
-        (legacy."entityType" = 'TUTOR' and litecore."entityType" = 'CUSTOMER') or
-        (legacy."entityType" = 'PET' and litecore."entityType" = 'SUBJECT') or
-        (legacy."entityType" = 'APPOINTMENT' and litecore."entityType" = 'BOOKING') or
-        (legacy."entityType" = 'CLINICAL_RECORD' and litecore."entityType" = 'SUBJECT_RECORD')
+        (legacy."entityType"::text = 'TUTOR' and litecore."entityType"::text = 'CUSTOMER') or
+        (legacy."entityType"::text = 'PET' and litecore."entityType"::text = 'SUBJECT') or
+        (legacy."entityType"::text = 'APPOINTMENT' and litecore."entityType"::text = 'BOOKING') or
+        (legacy."entityType"::text = 'CLINICAL_RECORD' and litecore."entityType"::text = 'SUBJECT_RECORD')
       )
     order by legacy."entityType"::text, legacy.key
   `;
@@ -217,10 +99,10 @@ async function findBlockingCollisions(
       on litecore."fieldDefinitionId" = legacy."fieldDefinitionId"
       and litecore."entityId" = legacy."entityId"
       and (
-        (legacy."entityType" = 'TUTOR' and litecore."entityType" = 'CUSTOMER') or
-        (legacy."entityType" = 'PET' and litecore."entityType" = 'SUBJECT') or
-        (legacy."entityType" = 'APPOINTMENT' and litecore."entityType" = 'BOOKING') or
-        (legacy."entityType" = 'CLINICAL_RECORD' and litecore."entityType" = 'SUBJECT_RECORD')
+        (legacy."entityType"::text = 'TUTOR' and litecore."entityType"::text = 'CUSTOMER') or
+        (legacy."entityType"::text = 'PET' and litecore."entityType"::text = 'SUBJECT') or
+        (legacy."entityType"::text = 'APPOINTMENT' and litecore."entityType"::text = 'BOOKING') or
+        (legacy."entityType"::text = 'CLINICAL_RECORD' and litecore."entityType"::text = 'SUBJECT_RECORD')
       )
     order by legacy."entityType"::text, legacy."fieldDefinitionId", legacy."entityId"
   `;
@@ -232,7 +114,7 @@ async function findBlockingCollisions(
       string_agg(distinct "entityType"::text, ', ' order by "entityType"::text) as entity_types,
       string_agg(id, ', ' order by "createdAt") as attachment_ids
     from "Attachment"
-    where "entityType" in ('PET', 'SUBJECT')
+    where "entityType"::text in ('PET', 'SUBJECT')
       and category = 'PHOTO'
       and "isPrimary" = true
     group by "entityId"
@@ -275,74 +157,74 @@ function assertNoCollisions(
 async function runUpdates(client: Prisma.TransactionClient): Promise<UpdateResult[]> {
   const customFieldDefinitions = await client.$executeRaw`
     update "CustomFieldDefinition"
-    set "entityType" = case "entityType"
+    set "entityType" = case "entityType"::text
       when 'TUTOR' then 'CUSTOMER'::"CustomFieldEntityType"
       when 'PET' then 'SUBJECT'::"CustomFieldEntityType"
       when 'APPOINTMENT' then 'BOOKING'::"CustomFieldEntityType"
       when 'CLINICAL_RECORD' then 'SUBJECT_RECORD'::"CustomFieldEntityType"
       else "entityType"
     end
-    where "entityType" in ('TUTOR', 'PET', 'APPOINTMENT', 'CLINICAL_RECORD')
+    where "entityType"::text in ('TUTOR', 'PET', 'APPOINTMENT', 'CLINICAL_RECORD')
   `;
 
   const customFieldValues = await client.$executeRaw`
     update "CustomFieldValue"
-    set "entityType" = case "entityType"
+    set "entityType" = case "entityType"::text
       when 'TUTOR' then 'CUSTOMER'::"CustomFieldEntityType"
       when 'PET' then 'SUBJECT'::"CustomFieldEntityType"
       when 'APPOINTMENT' then 'BOOKING'::"CustomFieldEntityType"
       when 'CLINICAL_RECORD' then 'SUBJECT_RECORD'::"CustomFieldEntityType"
       else "entityType"
     end
-    where "entityType" in ('TUTOR', 'PET', 'APPOINTMENT', 'CLINICAL_RECORD')
+    where "entityType"::text in ('TUTOR', 'PET', 'APPOINTMENT', 'CLINICAL_RECORD')
   `;
 
   const attachments = await client.$executeRaw`
     update "Attachment"
-    set "entityType" = case "entityType"
+    set "entityType" = case "entityType"::text
       when 'TUTOR' then 'CUSTOMER'::"AttachmentEntityType"
       when 'PET' then 'SUBJECT'::"AttachmentEntityType"
       when 'APPOINTMENT' then 'BOOKING'::"AttachmentEntityType"
       when 'CLINICAL_RECORD' then 'SUBJECT_RECORD'::"AttachmentEntityType"
       else "entityType"
     end
-    where "entityType" in ('TUTOR', 'PET', 'APPOINTMENT', 'CLINICAL_RECORD')
+    where "entityType"::text in ('TUTOR', 'PET', 'APPOINTMENT', 'CLINICAL_RECORD')
   `;
 
   const generatedDocuments = await client.$executeRaw`
     update "GeneratedDocument"
-    set "entityType" = case "entityType"
+    set "entityType" = case "entityType"::text
       when 'TUTOR' then 'CUSTOMER'::"DocumentEntityType"
       when 'PET' then 'SUBJECT'::"DocumentEntityType"
       when 'APPOINTMENT' then 'BOOKING'::"DocumentEntityType"
       when 'CLINICAL_RECORD' then 'SUBJECT_RECORD'::"DocumentEntityType"
       else "entityType"
     end
-    where "entityType" in ('TUTOR', 'PET', 'APPOINTMENT', 'CLINICAL_RECORD')
+    where "entityType"::text in ('TUTOR', 'PET', 'APPOINTMENT', 'CLINICAL_RECORD')
   `;
 
   const generatedDocumentRelations = await client.$executeRaw`
     update "GeneratedDocument"
-    set "relatedEntityType" = case "relatedEntityType"
+    set "relatedEntityType" = case "relatedEntityType"::text
       when 'TUTOR' then 'CUSTOMER'::"DocumentEntityType"
       when 'PET' then 'SUBJECT'::"DocumentEntityType"
       when 'APPOINTMENT' then 'BOOKING'::"DocumentEntityType"
       when 'CLINICAL_RECORD' then 'SUBJECT_RECORD'::"DocumentEntityType"
       else "relatedEntityType"
     end
-    where "relatedEntityType" in ('TUTOR', 'PET', 'APPOINTMENT', 'CLINICAL_RECORD')
+    where "relatedEntityType"::text in ('TUTOR', 'PET', 'APPOINTMENT', 'CLINICAL_RECORD')
   `;
 
   const activityLogs = await client.$executeRaw`
     update "ActivityLog"
-    set "entityType" = case "entityType"
+    set "entityType" = case "entityType"::text
       when 'TUTOR' then 'CUSTOMER'::"ActivityLogEntityType"
       when 'PET' then 'SUBJECT'::"ActivityLogEntityType"
       when 'APPOINTMENT' then 'BOOKING'::"ActivityLogEntityType"
       when 'CLINICAL_RECORD' then 'SUBJECT_RECORD'::"ActivityLogEntityType"
       else "entityType"
     end
-    where "entityType" in ('TUTOR', 'PET', 'APPOINTMENT', 'CLINICAL_RECORD')
+    where "entityType"::text in ('TUTOR', 'PET', 'APPOINTMENT', 'CLINICAL_RECORD')
   `;
 
   return [

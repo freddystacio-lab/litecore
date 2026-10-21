@@ -116,7 +116,7 @@ export class TutorsService {
     });
 
     await this.activityLogs.record({
-      entityType: ActivityLogEntityType.TUTOR,
+      entityType: ActivityLogEntityType.CUSTOMER,
       entityId: tutor.id,
       actorUserId: context?.actorUserId,
       action: 'tutor.created',
@@ -171,7 +171,7 @@ export class TutorsService {
     });
 
     await this.activityLogs.record({
-      entityType: ActivityLogEntityType.TUTOR,
+      entityType: ActivityLogEntityType.CUSTOMER,
       entityId: tutor.id,
       actorUserId: context?.actorUserId,
       action: 'tutor.updated',
@@ -224,7 +224,7 @@ export class TutorsService {
     });
 
     await this.activityLogs.record({
-      entityType: ActivityLogEntityType.TUTOR,
+      entityType: ActivityLogEntityType.CUSTOMER,
       entityId: tutor.id,
       actorUserId: context?.actorUserId,
       action: 'tutor.deleted',

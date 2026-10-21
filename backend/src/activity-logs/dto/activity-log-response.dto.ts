@@ -22,7 +22,7 @@ export class ActivityLogResponseDto {
   @ApiProperty({
     enum: ActivityLogEntityType,
     enumName: 'ActivityLogEntityType',
-    example: ActivityLogEntityType.PET,
+    example: ActivityLogEntityType.SUBJECT,
   })
   entityType!: ActivityLogEntityType;
 

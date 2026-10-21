@@ -4141,7 +4141,7 @@ async function runCustomFieldTests(entities: {
     for (const input of fieldInputs) {
       const response = await api<{ id: string; key: string }>('POST', '/custom-fields/definitions', {
         token: adminToken,
-        body: { entityType: 'PET', required: false, ...input },
+        body: { entityType: 'SUBJECT', required: false, ...input },
       });
       assertStatus(response.status, 201);
       const id = required(response.json.data?.id, 'custom field definition id');
@@ -4155,7 +4155,7 @@ async function runCustomFieldTests(entities: {
     const response = await api('POST', '/custom-fields/definitions', {
       token: staffToken,
       body: {
-        entityType: 'PET',
+        entityType: 'SUBJECT',
         key: `${runId.replace(/-/g, '_')}_staff`,
         label: 'Not allowed',
         fieldType: 'TEXT',
@@ -4173,12 +4173,12 @@ async function runCustomFieldTests(entities: {
       [fieldInputs[3].key]: '2026-06-12',
       [fieldInputs[4].key]: 'Alta',
     };
-    const saved = await api('PUT', `/custom-fields/values/PET/${entities.petId}`, {
+    const saved = await api('PUT', `/custom-fields/values/SUBJECT/${entities.petId}`, {
       token: adminToken,
       body: { values },
     });
     assertStatus(saved.status, 200);
-    const listed = await api('GET', `/custom-fields/values/PET/${entities.petId}`, {
+    const listed = await api('GET', `/custom-fields/values/SUBJECT/${entities.petId}`, {
       token: adminToken,
     });
     assertStatus(listed.status, 200);
@@ -4189,12 +4189,12 @@ async function runCustomFieldTests(entities: {
   });
 
   await check('CF-004', 'Custom fields', 'Invalid custom values are rejected', '400 for type mismatch and invalid SELECT option', async () => {
-    const mismatch = await api('PUT', `/custom-fields/values/PET/${entities.petId}`, {
+    const mismatch = await api('PUT', `/custom-fields/values/SUBJECT/${entities.petId}`, {
       token: adminToken,
       body: { values: { [fieldInputs[2].key]: 'not-boolean' } },
     });
     assertError(mismatch, 400, 'CUSTOM_FIELD_VALUE_TYPE_MISMATCH');
-    const invalidSelect = await api('PUT', `/custom-fields/values/PET/${entities.petId}`, {
+    const invalidSelect = await api('PUT', `/custom-fields/values/SUBJECT/${entities.petId}`, {
       token: adminToken,
       body: { values: { [fieldInputs[4].key]: 'Unknown' } },
     });
@@ -4202,13 +4202,13 @@ async function runCustomFieldTests(entities: {
     return 'Type and SELECT validation enforced';
   });
 
-  await check('CF-005', 'Custom fields', 'Values API supports all six entity types', '200 for TUTOR, PET, APPOINTMENT, SERVICE, CLINICAL_RECORD, REMINDER', async () => {
+  await check('CF-005', 'Custom fields', 'Values API supports all six entity types', '200 for CUSTOMER, SUBJECT, BOOKING, SERVICE, SUBJECT_RECORD, REMINDER', async () => {
     const entityMap = {
-      TUTOR: entities.tutorId,
-      PET: entities.petId,
-      APPOINTMENT: entities.appointmentId,
+      CUSTOMER: entities.tutorId,
+      SUBJECT: entities.petId,
+      BOOKING: entities.appointmentId,
       SERVICE: entities.serviceId,
-      CLINICAL_RECORD: entities.clinicalRecordId,
+      SUBJECT_RECORD: entities.clinicalRecordId,
       REMINDER: entities.reminderId,
     };
     for (const [entityType, entityId] of Object.entries(entityMap)) {
@@ -4218,6 +4218,24 @@ async function runCustomFieldTests(entities: {
       assertStatus(response.status, 200);
     }
     return 'Six supported entities accepted';
+  });
+
+  await check('ENUM-001', 'Custom fields', 'Legacy entity types are rejected by every polymorphic API', '400 VALIDATION_ERROR for TUTOR, PET, APPOINTMENT and CLINICAL_RECORD', async () => {
+    const legacyRequests: Array<[string, string, Record<string, unknown>?]> = [
+      ['POST', '/custom-fields/definitions', { entityType: 'PET', key: `${runId.replace(/-/g, '_')}_legacy`, label: 'Legacy', fieldType: 'TEXT' }],
+      ['GET', '/custom-fields/definitions?entityType=TUTOR'],
+      ['GET', `/custom-fields/values/TUTOR/${entities.tutorId}`],
+      ['GET', `/attachments/entity/PET/${entities.petId}`],
+      ['GET', `/activity/APPOINTMENT/${entities.appointmentId}`],
+      ['GET', `/documents/entity/PET/${entities.petId}`],
+      ['POST', '/documents/generate', { templateId: 'legacy-template', entityType: 'PET', entityId: entities.petId }],
+      ['POST', '/documents/generate', { templateId: 'legacy-template', entityType: 'SUBJECT', entityId: entities.petId, relatedEntityType: 'CLINICAL_RECORD', relatedEntityId: entities.clinicalRecordId }],
+    ];
+    for (const [method, route, body] of legacyRequests) {
+      const response = await api(method as 'GET' | 'POST', route, { token: adminToken, body });
+      assertError(response, 400, 'VALIDATION_ERROR');
+    }
+    return `${legacyRequests.length} legacy requests rejected`;
   });
 
   await check('CF-006', 'Custom fields', 'Definition with values deactivates instead of deleting', '200 active=false', async () => {
@@ -4294,7 +4312,7 @@ async function runAttachmentTests(petId: string): Promise<void> {
     assert(!JSON.stringify(response.json).includes('storageKey'), 'response must not expose storageKey');
     const listed = await api<Array<{ id: string }>>(
       'GET',
-      `/attachments/entity/PET/${petId}?category=PHOTO`,
+      `/attachments/entity/SUBJECT/${petId}?category=PHOTO`,
       { token: adminToken },
     );
     assert(listed.json.data?.some((item) => item.id === firstId) === true, 'photo must be listed');
@@ -4310,12 +4328,12 @@ async function runAttachmentTests(petId: string): Promise<void> {
   });
 
   await check('ATT-003', 'Attachments', 'Upload validation rejects invalid files', '400 invalid signature and PDF-as-photo', async () => {
-    const invalid = await api('POST', `/attachments/entity/PET/${petId}`, {
+    const invalid = await api('POST', `/attachments/entity/SUBJECT/${petId}`, {
       token: adminToken,
       form: attachmentForm(Buffer.from('not-an-image'), 'fake.png', 'image/png', 'PHOTO'),
     });
     assertError(invalid, 400, 'ATTACHMENT_FILE_TYPE_NOT_ALLOWED');
-    const pdfAsPhoto = await api('POST', `/attachments/entity/PET/${petId}`, {
+    const pdfAsPhoto = await api('POST', `/attachments/entity/SUBJECT/${petId}`, {
       token: adminToken,
       form: attachmentForm(Buffer.from('%PDF-1.4\nQA'), 'file.pdf', 'application/pdf', 'PHOTO'),
     });
@@ -4324,7 +4342,7 @@ async function runAttachmentTests(petId: string): Promise<void> {
   });
 
   await check('ATT-004', 'Attachments', 'Primary photo can change and files can be deleted', 'Second photo becomes primary; both delete cleanly', async () => {
-    const uploaded = await api<{ id: string }>('POST', `/attachments/entity/PET/${petId}`, {
+    const uploaded = await api<{ id: string }>('POST', `/attachments/entity/SUBJECT/${petId}`, {
       token: adminToken,
       form: attachmentForm(pngBytes, 'second.png', 'image/png', 'PHOTO'),
     });
@@ -4341,7 +4359,7 @@ async function runAttachmentTests(petId: string): Promise<void> {
     return 'Primary changed and attachments deleted';
   });
 
-  await check('ATT-005', 'Attachments', 'Generic attachment endpoint accepts LiteCore SUBJECT', '201 upload, primary photo response, and dual listing', async () => {
+  await check('ATT-005', 'Attachments', 'Generic attachment endpoint accepts LiteCore SUBJECT', '201 upload, primary photo response, and listing', async () => {
     const uploaded = await api<{ id: string; entityType: string }>('POST', `/attachments/entity/SUBJECT/${petId}`, {
       token: adminToken,
       form: attachmentForm(pngBytes, 'subject-alias.png', 'image/png', 'PHOTO'),
@@ -4373,14 +4391,6 @@ async function runAttachmentTests(petId: string): Promise<void> {
     assertStatus(petLookup.status, 200);
     assert(petLookup.json.data?.primaryPhoto?.id === subjectId, 'pet primaryPhoto must see SUBJECT attachment');
     assert(petLookup.json.data?.primaryPhoto?.entityType === 'SUBJECT', 'pet primaryPhoto must keep SUBJECT entityType');
-
-    const legacyListed = await api<Array<{ id: string; entityType: string }>>(
-      'GET',
-      `/attachments/entity/PET/${petId}?category=PHOTO`,
-      { token: adminToken },
-    );
-    assertStatus(legacyListed.status, 200);
-    assert(legacyListed.json.data?.some((item) => item.id === subjectId) === true, 'PET listing must include SUBJECT attachment during compatibility');
 
     assertStatus((await api('DELETE', `/attachments/${subjectId}`, { token: adminToken })).status, 200);
     return 'SUBJECT attachment accepted, primary-compatible, and deleted';
@@ -4449,7 +4459,7 @@ async function runDocumentTests(petId: string, clinicalRecordId: string): Promis
   await check('DOC-003', 'Documents', 'Generate immutable prescription PDF', '201 metadata without snapshot/storageKey and valid PDF download', async () => {
     const missingPrescription = await api('POST', '/documents/generate', {
       token: adminToken,
-      body: { templateId, entityType: 'PET', entityId: petId },
+      body: { templateId, entityType: 'SUBJECT', entityId: petId },
     });
     assertError(missingPrescription, 400, 'VALIDATION_ERROR');
 
@@ -4457,9 +4467,9 @@ async function runDocumentTests(petId: string, clinicalRecordId: string): Promis
       token: adminToken,
       body: {
         templateId,
-        entityType: 'PET',
+        entityType: 'SUBJECT',
         entityId: petId,
-        relatedEntityType: 'CLINICAL_RECORD',
+        relatedEntityType: 'SUBJECT_RECORD',
         relatedEntityId: clinicalRecordId,
         prescription: {
           items: [{ name: sensitivePrescriptionText, dosage: '10 mg', frequency: 'Cada 12 horas' }],
@@ -4483,7 +4493,7 @@ async function runDocumentTests(petId: string, clinicalRecordId: string): Promis
   });
 
   await check('DOC-004', 'Documents', 'Generated document metadata and list stay safe', '200 without snapshot or storageKey', async () => {
-    for (const route of [`/documents/${documentId}`, `/documents/entity/PET/${petId}`]) {
+    for (const route of [`/documents/${documentId}`, `/documents/entity/SUBJECT/${petId}`]) {
       const response = await api('GET', route, { token: adminToken });
       assertStatus(response.status, 200);
       const serialized = JSON.stringify(response.json);
@@ -4493,7 +4503,7 @@ async function runDocumentTests(petId: string, clinicalRecordId: string): Promis
     return 'Metadata and list responses safe';
   });
 
-  await check('DOC-005', 'Documents', 'Generate and list prescription with LiteCore SUBJECT aliases', '201 SUBJECT/SUBJECT_RECORD generation, dual listing, and LiteCore activity', async () => {
+  await check('DOC-005', 'Documents', 'Generate and list prescription with LiteCore SUBJECT aliases', '201 SUBJECT/SUBJECT_RECORD generation, listing, and LiteCore activity', async () => {
     const generated = await api<{ id: string; entityType: string; relatedEntityType: string }>('POST', '/documents/generate', {
       token: adminToken,
       body: {
@@ -4525,7 +4535,7 @@ async function runDocumentTests(petId: string, clinicalRecordId: string): Promis
     );
     assertStatus(listed.status, 200);
     assert(listed.json.data?.some((item) => item.id === subjectDocumentId) === true, 'SUBJECT document must be listed');
-    assert(listed.json.data?.some((item) => item.id === documentId) === true, 'SUBJECT listing must include legacy PET document');
+    assert(listed.json.data?.some((item) => item.id === documentId) === true, 'SUBJECT listing must include the first prescription');
     const listedSerialized = JSON.stringify(listed.json);
     assert(!listedSerialized.includes('snapshot'), 'SUBJECT listing must not expose snapshot');
     assert(!listedSerialized.includes('storageKey'), 'SUBJECT listing must not expose storageKey');
@@ -4553,7 +4563,7 @@ async function runDocumentTests(petId: string, clinicalRecordId: string): Promis
       ),
       'new document activity for clinical record must use SUBJECT_RECORD',
     );
-    return 'SUBJECT prescription generated, legacy PET listed, and LiteCore activity recorded';
+    return 'SUBJECT prescription generated, listed, and LiteCore activity recorded';
   });
 
   await check('DOC-006', 'Documents', 'Inactive template cannot generate new documents', '200 deactivate then 400 DOCUMENT_TEMPLATE_INACTIVE', async () => {
@@ -4562,7 +4572,7 @@ async function runDocumentTests(petId: string, clinicalRecordId: string): Promis
       token: adminToken,
       body: {
         templateId,
-        entityType: 'PET',
+        entityType: 'SUBJECT',
         entityId: petId,
         prescription: { items: [{ name: 'Should fail' }] },
       },
@@ -8606,11 +8616,11 @@ async function countPrivacyCustomerHistory(
 async function runPrivacyAndAuditTests(): Promise<void> {
   await check('AUD-001', 'Audit and privacy', 'Visible activity exists for business actions', 'Activity endpoints return actor and safe events', async () => {
     for (const entityType of [
-      ActivityLogEntityType.TUTOR,
-      ActivityLogEntityType.PET,
-      ActivityLogEntityType.APPOINTMENT,
+      ActivityLogEntityType.CUSTOMER,
+      ActivityLogEntityType.SUBJECT,
+      ActivityLogEntityType.BOOKING,
       ActivityLogEntityType.SERVICE,
-      ActivityLogEntityType.CLINICAL_RECORD,
+      ActivityLogEntityType.SUBJECT_RECORD,
       ActivityLogEntityType.REMINDER,
       ActivityLogEntityType.PRODUCT,
     ]) {

@@ -115,7 +115,7 @@ export class ClinicalRecordsService {
     });
 
     await this.activityLogs.record({
-      entityType: ActivityLogEntityType.CLINICAL_RECORD,
+      entityType: ActivityLogEntityType.SUBJECT_RECORD,
       entityId: clinicalRecord.id,
       actorUserId: context?.actorUserId,
       action: 'clinical_record.created',
@@ -199,7 +199,7 @@ export class ClinicalRecordsService {
     });
 
     await this.activityLogs.record({
-      entityType: ActivityLogEntityType.CLINICAL_RECORD,
+      entityType: ActivityLogEntityType.SUBJECT_RECORD,
       entityId: clinicalRecord.id,
       actorUserId: context?.actorUserId,
       action: 'clinical_record.updated',
@@ -242,7 +242,7 @@ export class ClinicalRecordsService {
     });
 
     await this.activityLogs.record({
-      entityType: ActivityLogEntityType.CLINICAL_RECORD,
+      entityType: ActivityLogEntityType.SUBJECT_RECORD,
       entityId: clinicalRecord.id,
       actorUserId: context?.actorUserId,
       action: 'clinical_record.deleted',

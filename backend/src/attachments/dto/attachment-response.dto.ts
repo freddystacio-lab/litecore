@@ -10,7 +10,7 @@ export class AttachmentResponseDto {
   @ApiProperty({
     enum: AttachmentEntityType,
     enumName: 'AttachmentEntityType',
-    example: AttachmentEntityType.PET,
+    example: AttachmentEntityType.SUBJECT,
   })
   entityType!: AttachmentEntityType;
 

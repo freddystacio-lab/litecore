@@ -20,6 +20,7 @@ import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 import {
   customersApi,
+  getCustomFieldValues,
   type CustomFieldValuesResponse,
   type Customer,
   type CustomerInput,
@@ -45,7 +46,6 @@ import {
 import {
   CustomFieldValuesEditor,
   CustomFieldValuesSummary,
-  getCompatibleCustomFieldValues,
 } from './custom-fields-ui';
 
 const tutorSchema = z.object({
@@ -136,8 +136,8 @@ export function TutorsPage() {
   const customFieldValueQueries = useQueries({
     queries: tutors.map((tutor) => ({
       enabled: Boolean(token),
-      queryFn: () => getCompatibleCustomFieldValues(token!, 'CUSTOMER', tutor.id),
-      queryKey: ['custom-field-values', 'CUSTOMER', tutor.id, 'compatible'],
+      queryFn: () => getCustomFieldValues(token!, 'CUSTOMER', tutor.id),
+      queryKey: ['custom-field-values', 'CUSTOMER', tutor.id],
     })),
   });
   const customValuesByTutorId = useMemo(

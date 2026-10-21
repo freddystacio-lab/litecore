@@ -51,24 +51,13 @@ export const fallbackCustomFieldEntityLabels: Record<
   CustomFieldEntityType,
   string
 > = {
-  APPOINTMENT: 'Cita',
   BOOKING: 'Cita',
-  CLINICAL_RECORD: 'Ficha clinica',
   CUSTOMER: 'Tutor',
-  PET: 'Mascota',
   REMINDER: 'Recordatorio',
   SERVICE: 'Servicio',
   SUBJECT: 'Mascota',
   SUBJECT_RECORD: 'Ficha clinica',
-  TUTOR: 'Tutor',
 };
-
-const legacyCustomFieldEntityTypes = [
-  'TUTOR',
-  'PET',
-  'APPOINTMENT',
-  'CLINICAL_RECORD',
-] as const satisfies CustomFieldEntityType[];
 
 const liteCoreCustomFieldEntityTypes = [
   'CUSTOMER',
@@ -76,24 +65,6 @@ const liteCoreCustomFieldEntityTypes = [
   'BOOKING',
   'SUBJECT_RECORD',
 ] as const satisfies CustomFieldEntityType[];
-
-const legacyToLiteCoreCustomFieldEntityType: Partial<
-  Record<CustomFieldEntityType, CustomFieldEntityType>
-> = {
-  APPOINTMENT: 'BOOKING',
-  CLINICAL_RECORD: 'SUBJECT_RECORD',
-  PET: 'SUBJECT',
-  TUTOR: 'CUSTOMER',
-};
-
-const liteCoreToLegacyCustomFieldEntityType: Partial<
-  Record<CustomFieldEntityType, CustomFieldEntityType>
-> = {
-  BOOKING: 'APPOINTMENT',
-  CUSTOMER: 'TUTOR',
-  SUBJECT: 'PET',
-  SUBJECT_RECORD: 'CLINICAL_RECORD',
-};
 
 const customFieldTypeLabels: Record<CustomFieldType, string> = {
   BOOLEAN: 'Si/No',
@@ -109,11 +80,6 @@ const customFieldEntityOptions = [
   'REMINDER',
 ] as const satisfies CustomFieldEntityType[];
 
-const editableCustomFieldEntityOptions = [
-  ...customFieldEntityOptions,
-  ...legacyCustomFieldEntityTypes,
-] as const satisfies CustomFieldEntityType[];
-
 const customFieldTypeOptions = Object.keys(
   customFieldTypeLabels,
 ) as CustomFieldType[];
@@ -122,14 +88,10 @@ const definitionSchema = z
   .object({
     active: z.boolean(),
     entityType: z.enum([
-      'TUTOR',
       'CUSTOMER',
-      'PET',
       'SUBJECT',
-      'APPOINTMENT',
       'BOOKING',
       'SERVICE',
-      'CLINICAL_RECORD',
       'SUBJECT_RECORD',
       'REMINDER',
     ]),
@@ -585,11 +547,10 @@ export function CustomFieldValuesEditor({
   token?: string;
 }) {
   const queryClient = useQueryClient();
-  const compatibleEntityTypes = getCustomFieldCompatibleEntityTypes(entityType);
   const valuesQuery = useQuery({
     enabled: Boolean(token),
-    queryFn: () => getCompatibleCustomFieldValues(token!, entityType, entityId),
-    queryKey: ['custom-field-values', entityType, entityId, 'compatible'],
+    queryFn: () => getCustomFieldValues(token!, entityType, entityId),
+    queryKey: ['custom-field-values', entityType, entityId],
   });
 
   const form = useForm<CustomValuesFormValues>({
@@ -606,23 +567,17 @@ export function CustomFieldValuesEditor({
 
   const saveMutation = useMutation({
     mutationFn: (values: Record<string, CustomFieldStoredValue | null>) =>
-      setCompatibleCustomFieldValues(
-        token!,
-        entityType,
-        entityId,
-        valuesQuery.data?.values ?? [],
-        values,
-      ),
-    onSuccess: async () => {
-      await Promise.all(
-        compatibleEntityTypes.map((compatibleEntityType) =>
-          queryClient.invalidateQueries({
-            queryKey: ['custom-field-values', compatibleEntityType, entityId],
-          }),
+      setCustomFieldValues(token!, entityType, entityId, {
+        values: Object.fromEntries(
+          (valuesQuery.data?.values ?? []).map((item) => [
+            item.definition.key,
+            values[item.definition.id] ?? null,
+          ]),
         ),
-      );
+      }),
+    onSuccess: async () => {
       await queryClient.invalidateQueries({
-        queryKey: ['custom-field-values', entityType, entityId, 'compatible'],
+        queryKey: ['custom-field-values', entityType, entityId],
       });
       onSaved();
     },
@@ -776,9 +731,9 @@ function DefinitionForm({
             disabled={!canEdit}
             {...register('entityType')}
           >
-            {editableCustomFieldEntityOptions.map((entityType) => (
+            {customFieldEntityOptions.map((entityType) => (
               <option key={entityType} value={entityType}>
-                {getDefinitionEntityOptionLabel(entityLabels, entityType)}
+                {entityLabels[entityType]}
               </option>
             ))}
           </select>
@@ -1014,10 +969,7 @@ function filterDefinitions(
 ) {
   return definitions.filter((definition) => {
     const matchesEntity =
-      entityFilter === 'ALL' ||
-      getCustomFieldCompatibleEntityTypes(entityFilter).includes(
-        definition.entityType,
-      );
+      entityFilter === 'ALL' || definition.entityType === entityFilter;
     const matchesStatus =
       statusFilter === 'ALL' ||
       (statusFilter === 'ACTIVE' && definition.active) ||
@@ -1031,16 +983,12 @@ function buildCustomFieldEntityLabels(
   labels: BusinessSettings['labels'],
 ): Record<CustomFieldEntityType, string> {
   return {
-    APPOINTMENT: labels.appointment,
     BOOKING: labels.appointment,
-    CLINICAL_RECORD: labels.clinicalRecord,
     CUSTOMER: labels.tutor,
-    PET: labels.pet,
     REMINDER: labels.reminder,
     SERVICE: labels.service,
     SUBJECT: labels.pet,
     SUBJECT_RECORD: labels.clinicalRecord,
-    TUTOR: labels.tutor,
   };
 }
 
@@ -1162,99 +1110,6 @@ function normalizeCustomFieldFormValue(
   }
 
   return value;
-}
-
-export function getCustomFieldCompatibleEntityTypes(
-  entityType: CustomFieldEntityType,
-): CustomFieldEntityType[] {
-  const liteCoreEntityType = legacyToLiteCoreCustomFieldEntityType[entityType];
-
-  if (liteCoreEntityType) {
-    return [liteCoreEntityType, entityType];
-  }
-
-  const legacyEntityType = liteCoreToLegacyCustomFieldEntityType[entityType];
-
-  if (legacyEntityType) {
-    return [entityType, legacyEntityType];
-  }
-
-  return [entityType];
-}
-
-export async function getCompatibleCustomFieldValues(
-  token: string,
-  entityType: CustomFieldEntityType,
-  entityId: string,
-) {
-  const entityTypes = getCustomFieldCompatibleEntityTypes(entityType);
-  const responses = await Promise.all(
-    entityTypes.map((compatibleEntityType) =>
-      getCustomFieldValues(token, compatibleEntityType, entityId),
-    ),
-  );
-
-  return {
-    entityId,
-    entityType,
-    values: responses.flatMap((response) => response.values),
-  } satisfies CustomFieldValuesResponse;
-}
-
-async function setCompatibleCustomFieldValues(
-  token: string,
-  entityType: CustomFieldEntityType,
-  entityId: string,
-  items: CustomFieldValueItem[],
-  valuesByDefinitionId: Record<string, CustomFieldStoredValue | null>,
-) {
-  const itemsByEntityType = new Map<CustomFieldEntityType, CustomFieldValueItem[]>();
-
-  for (const item of items) {
-    const group = itemsByEntityType.get(item.definition.entityType) ?? [];
-    group.push(item);
-    itemsByEntityType.set(item.definition.entityType, group);
-  }
-
-  const responses = await Promise.all(
-    getCustomFieldCompatibleEntityTypes(entityType).map(
-      async (compatibleEntityType) => {
-        const compatibleItems = itemsByEntityType.get(compatibleEntityType) ?? [];
-
-        if (compatibleItems.length === 0) {
-          return null;
-        }
-
-        const values = Object.fromEntries(
-          compatibleItems.map((item) => [
-            item.definition.key,
-            valuesByDefinitionId[item.definition.id] ?? null,
-          ]),
-        );
-
-        return setCustomFieldValues(token, compatibleEntityType, entityId, {
-          values,
-        });
-      },
-    ),
-  );
-
-  return {
-    entityId,
-    entityType,
-    values: responses.flatMap((response) => response?.values ?? []),
-  } satisfies CustomFieldValuesResponse;
-}
-
-function getDefinitionEntityOptionLabel(
-  entityLabels: Record<CustomFieldEntityType, string>,
-  entityType: CustomFieldEntityType,
-) {
-  return legacyCustomFieldEntityTypes.includes(
-    entityType as (typeof legacyCustomFieldEntityTypes)[number],
-  )
-    ? `${entityLabels[entityType]} (legacy)`
-    : entityLabels[entityType];
 }
 
 function formatCustomFieldValue(item: CustomFieldValueItem) {

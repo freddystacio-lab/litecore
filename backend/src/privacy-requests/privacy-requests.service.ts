@@ -1073,47 +1073,40 @@ export class PrivacyRequestsService {
   }) {
     const where: Prisma.GeneratedDocumentWhereInput[] = [
       {
-        entityType: {
-          in: [DocumentEntityType.TUTOR, DocumentEntityType.CUSTOMER],
-        },
+        entityType: DocumentEntityType.CUSTOMER,
         entityId: input.customerId,
       },
     ];
 
     this.pushDocumentWhere(
       where,
-      [DocumentEntityType.PET, DocumentEntityType.SUBJECT],
+      DocumentEntityType.SUBJECT,
       input.subjectIds,
     );
     this.pushDocumentWhere(
       where,
-      [DocumentEntityType.APPOINTMENT, DocumentEntityType.BOOKING],
+      DocumentEntityType.BOOKING,
       input.bookingIds,
     );
     this.pushDocumentWhere(
       where,
-      [DocumentEntityType.CLINICAL_RECORD, DocumentEntityType.SUBJECT_RECORD],
+      DocumentEntityType.SUBJECT_RECORD,
       input.subjectRecordIds,
     );
     this.pushDocumentWhere(
       where,
-      [DocumentEntityType.WORK_SESSION],
+      DocumentEntityType.WORK_SESSION,
       input.workSessionIds,
     );
     this.pushDocumentWhere(
       where,
-      [DocumentEntityType.QUOTE],
+      DocumentEntityType.QUOTE,
       input.quoteIds,
     );
 
     if (input.subjectRecordIds.length > 0) {
       where.push({
-        relatedEntityType: {
-          in: [
-            DocumentEntityType.CLINICAL_RECORD,
-            DocumentEntityType.SUBJECT_RECORD,
-          ],
-        },
+        relatedEntityType: DocumentEntityType.SUBJECT_RECORD,
         relatedEntityId: { in: input.subjectRecordIds },
       });
     }
@@ -1151,36 +1144,34 @@ export class PrivacyRequestsService {
   }) {
     const where: Prisma.AttachmentWhereInput[] = [
       {
-        entityType: {
-          in: [AttachmentEntityType.TUTOR, AttachmentEntityType.CUSTOMER],
-        },
+        entityType: AttachmentEntityType.CUSTOMER,
         entityId: input.customerId,
       },
     ];
 
     this.pushAttachmentWhere(
       where,
-      [AttachmentEntityType.PET, AttachmentEntityType.SUBJECT],
+      AttachmentEntityType.SUBJECT,
       input.subjectIds,
     );
     this.pushAttachmentWhere(
       where,
-      [AttachmentEntityType.APPOINTMENT, AttachmentEntityType.BOOKING],
+      AttachmentEntityType.BOOKING,
       input.bookingIds,
     );
     this.pushAttachmentWhere(
       where,
-      [AttachmentEntityType.CLINICAL_RECORD, AttachmentEntityType.SUBJECT_RECORD],
+      AttachmentEntityType.SUBJECT_RECORD,
       input.subjectRecordIds,
     );
     this.pushAttachmentWhere(
       where,
-      [AttachmentEntityType.WORK_SESSION],
+      AttachmentEntityType.WORK_SESSION,
       input.workSessionIds,
     );
     this.pushAttachmentWhere(
       where,
-      [AttachmentEntityType.DOCUMENT],
+      AttachmentEntityType.DOCUMENT,
       input.documentIds,
     );
 
@@ -1203,7 +1194,7 @@ export class PrivacyRequestsService {
 
   private pushDocumentWhere(
     where: Prisma.GeneratedDocumentWhereInput[],
-    entityTypes: DocumentEntityType[],
+    entityType: DocumentEntityType,
     entityIds: string[],
   ): void {
     if (entityIds.length === 0) {
@@ -1211,14 +1202,14 @@ export class PrivacyRequestsService {
     }
 
     where.push({
-      entityType: { in: entityTypes },
+      entityType,
       entityId: { in: entityIds },
     });
   }
 
   private pushAttachmentWhere(
     where: Prisma.AttachmentWhereInput[],
-    entityTypes: AttachmentEntityType[],
+    entityType: AttachmentEntityType,
     entityIds: string[],
   ): void {
     if (entityIds.length === 0) {
@@ -1226,7 +1217,7 @@ export class PrivacyRequestsService {
     }
 
     where.push({
-      entityType: { in: entityTypes },
+      entityType,
       entityId: { in: entityIds },
     });
   }

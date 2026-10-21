@@ -135,7 +135,7 @@ export class PetsService {
     });
 
     await this.activityLogs.record({
-      entityType: ActivityLogEntityType.PET,
+      entityType: ActivityLogEntityType.SUBJECT,
       entityId: pet.id,
       actorUserId: context?.actorUserId,
       action: 'pet.created',
@@ -199,7 +199,7 @@ export class PetsService {
     });
 
     await this.activityLogs.record({
-      entityType: ActivityLogEntityType.PET,
+      entityType: ActivityLogEntityType.SUBJECT,
       entityId: pet.id,
       actorUserId: context?.actorUserId,
       action: 'pet.updated',
@@ -250,7 +250,7 @@ export class PetsService {
     });
 
     await this.activityLogs.record({
-      entityType: ActivityLogEntityType.PET,
+      entityType: ActivityLogEntityType.SUBJECT,
       entityId: pet.id,
       actorUserId: context?.actorUserId,
       action: 'pet.deleted',
@@ -335,9 +335,7 @@ export class PetsService {
         }),
         this.prisma.attachment.count({
           where: {
-            entityType: {
-              in: [AttachmentEntityType.PET, AttachmentEntityType.SUBJECT],
-            },
+            entityType: AttachmentEntityType.SUBJECT,
             entityId: id,
           },
         }),

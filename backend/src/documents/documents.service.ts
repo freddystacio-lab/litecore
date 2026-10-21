@@ -405,9 +405,7 @@ export class DocumentsService {
     await this.ensureGeneratedDocumentReadable(entityType, entityId, context);
     const documents = await this.prisma.generatedDocument.findMany({
       where: {
-        entityType: {
-          in: this.compatibleEntityTypes(entityType),
-        },
+        entityType: entityType,
         entityId,
       },
       select: generatedDocumentSelect,
@@ -676,12 +674,11 @@ export class DocumentsService {
 
   private validatePrescriptionRelations(input: GenerateDocumentDto): void {
     if (
-      input.entityType !== DocumentEntityType.PET &&
       input.entityType !== DocumentEntityType.SUBJECT
     ) {
       throw new BadRequestException({
         code: 'DOCUMENT_PRESCRIPTION_REQUIRES_PET',
-        message: 'PRESCRIPTION documents must be associated with a PET or SUBJECT.',
+        message: 'PRESCRIPTION documents must be associated with a SUBJECT.',
       });
     }
 
@@ -697,13 +694,12 @@ export class DocumentsService {
 
     if (
       input.relatedEntityType &&
-      input.relatedEntityType !== DocumentEntityType.CLINICAL_RECORD &&
       input.relatedEntityType !== DocumentEntityType.SUBJECT_RECORD
     ) {
       throw new BadRequestException({
         code: 'DOCUMENT_PRESCRIPTION_RELATED_ENTITY_INVALID',
         message:
-          'PRESCRIPTION can only relate to a CLINICAL_RECORD or SUBJECT_RECORD.',
+          'PRESCRIPTION can only relate to a SUBJECT_RECORD.',
       });
     }
   }
@@ -732,22 +728,18 @@ export class DocumentsService {
 
     switch (entityType) {
       case DocumentEntityType.CUSTOMER:
-      case DocumentEntityType.TUTOR:
         exists = Boolean(await this.prisma.tutor.findUnique({ where: { id: entityId }, select: { id: true } }));
         break;
       case DocumentEntityType.SUBJECT:
-      case DocumentEntityType.PET:
         exists = Boolean(await this.prisma.pet.findUnique({ where: { id: entityId }, select: { id: true } }));
         break;
       case DocumentEntityType.BOOKING:
-      case DocumentEntityType.APPOINTMENT:
         exists = Boolean(await this.prisma.appointment.findUnique({ where: { id: entityId }, select: { id: true } }));
         break;
       case DocumentEntityType.SERVICE:
         exists = Boolean(await this.prisma.service.findUnique({ where: { id: entityId }, select: { id: true } }));
         break;
       case DocumentEntityType.SUBJECT_RECORD:
-      case DocumentEntityType.CLINICAL_RECORD:
         exists = Boolean(await this.prisma.clinicalRecord.findUnique({ where: { id: entityId }, select: { id: true } }));
         break;
       case DocumentEntityType.REMINDER:
@@ -770,52 +762,20 @@ export class DocumentsService {
     }
   }
 
-  private compatibleEntityTypes(
-    entityType: DocumentEntityType,
-  ): DocumentEntityType[] {
-    switch (entityType) {
-      case DocumentEntityType.CUSTOMER:
-      case DocumentEntityType.TUTOR:
-        return [DocumentEntityType.TUTOR, DocumentEntityType.CUSTOMER];
-      case DocumentEntityType.SUBJECT:
-      case DocumentEntityType.PET:
-        return [DocumentEntityType.PET, DocumentEntityType.SUBJECT];
-      case DocumentEntityType.BOOKING:
-      case DocumentEntityType.APPOINTMENT:
-        return [DocumentEntityType.APPOINTMENT, DocumentEntityType.BOOKING];
-      case DocumentEntityType.SUBJECT_RECORD:
-      case DocumentEntityType.CLINICAL_RECORD:
-        return [
-          DocumentEntityType.CLINICAL_RECORD,
-          DocumentEntityType.SUBJECT_RECORD,
-        ];
-      default:
-        return [entityType];
-    }
-  }
-
   private documentEntityTypeToActivityLogEntityType(
     entityType: DocumentEntityType,
   ): ActivityLogEntityType {
     switch (entityType) {
       case DocumentEntityType.CUSTOMER:
         return ActivityLogEntityType.CUSTOMER;
-      case DocumentEntityType.TUTOR:
-        return ActivityLogEntityType.TUTOR;
       case DocumentEntityType.SUBJECT:
         return ActivityLogEntityType.SUBJECT;
-      case DocumentEntityType.PET:
-        return ActivityLogEntityType.PET;
       case DocumentEntityType.BOOKING:
         return ActivityLogEntityType.BOOKING;
-      case DocumentEntityType.APPOINTMENT:
-        return ActivityLogEntityType.APPOINTMENT;
       case DocumentEntityType.SERVICE:
         return ActivityLogEntityType.SERVICE;
       case DocumentEntityType.SUBJECT_RECORD:
         return ActivityLogEntityType.SUBJECT_RECORD;
-      case DocumentEntityType.CLINICAL_RECORD:
-        return ActivityLogEntityType.CLINICAL_RECORD;
       case DocumentEntityType.REMINDER:
         return ActivityLogEntityType.REMINDER;
       case DocumentEntityType.WORK_SESSION:
@@ -988,8 +948,7 @@ export class DocumentsService {
     });
 
     if (
-      (document.relatedEntityType === DocumentEntityType.CLINICAL_RECORD ||
-        document.relatedEntityType === DocumentEntityType.SUBJECT_RECORD) &&
+      document.relatedEntityType === DocumentEntityType.SUBJECT_RECORD &&
       document.relatedEntityId
     ) {
       await this.activityLogs.record({

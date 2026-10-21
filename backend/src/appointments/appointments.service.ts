@@ -142,7 +142,7 @@ export class AppointmentsService {
 
     const petName = await this.findPetActivityName(appointment.petId);
     await this.activityLogs.record({
-      entityType: ActivityLogEntityType.APPOINTMENT,
+      entityType: ActivityLogEntityType.BOOKING,
       entityId: appointment.id,
       actorUserId: context?.actorUserId,
       action: 'appointment.created',
@@ -231,7 +231,7 @@ export class AppointmentsService {
 
     const petName = await this.findPetActivityName(appointment.petId);
     await this.activityLogs.record({
-      entityType: ActivityLogEntityType.APPOINTMENT,
+      entityType: ActivityLogEntityType.BOOKING,
       entityId: appointment.id,
       actorUserId: context?.actorUserId,
       action: 'appointment.updated',
@@ -291,7 +291,7 @@ export class AppointmentsService {
 
     const petName = await this.findPetActivityName(appointment.petId);
     await this.activityLogs.record({
-      entityType: ActivityLogEntityType.APPOINTMENT,
+      entityType: ActivityLogEntityType.BOOKING,
       entityId: appointment.id,
       actorUserId: context?.actorUserId,
       action: 'appointment.deleted',

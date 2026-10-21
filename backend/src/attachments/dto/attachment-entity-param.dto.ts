@@ -11,7 +11,7 @@ export class AttachmentEntityParamDto {
   @ApiProperty({
     enum: AttachmentEntityType,
     enumName: 'AttachmentEntityType',
-    example: AttachmentEntityType.PET,
+    example: AttachmentEntityType.SUBJECT,
   })
   @Transform(({ value }) => requiredEnumString(value))
   @IsEnum(AttachmentEntityType)

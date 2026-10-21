@@ -31,7 +31,7 @@ export class UpdateCustomFieldDefinitionDto {
   @ApiPropertyOptional({
     enum: CustomFieldEntityType,
     enumName: 'CustomFieldEntityType',
-    example: CustomFieldEntityType.PET,
+    example: CustomFieldEntityType.SUBJECT,
   })
   @Transform(({ value }) => optionalEnumString(value))
   @ValidateIf((_, value) => value !== undefined)

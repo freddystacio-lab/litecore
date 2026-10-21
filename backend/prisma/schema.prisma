@@ -214,14 +214,10 @@ enum DocumentTemplateType {
 }
 
 enum DocumentEntityType {
-  TUTOR
   CUSTOMER
-  PET
   SUBJECT
-  APPOINTMENT
   BOOKING
   SERVICE
-  CLINICAL_RECORD
   SUBJECT_RECORD
   REMINDER
   WORK_SESSION
@@ -229,14 +225,10 @@ enum DocumentEntityType {
 }
 
 enum CustomFieldEntityType {
-  TUTOR
   CUSTOMER
-  PET
   SUBJECT
-  APPOINTMENT
   BOOKING
   SERVICE
-  CLINICAL_RECORD
   SUBJECT_RECORD
   REMINDER
 }
@@ -250,14 +242,10 @@ enum CustomFieldType {
 }
 
 enum ActivityLogEntityType {
-  TUTOR
   CUSTOMER
-  PET
   SUBJECT
-  APPOINTMENT
   BOOKING
   SERVICE
-  CLINICAL_RECORD
   SUBJECT_RECORD
   REMINDER
   CUSTOM_FIELD
@@ -285,14 +273,10 @@ enum SystemEventSeverity {
 }
 
 enum AttachmentEntityType {
-  TUTOR
   CUSTOMER
-  PET
   SUBJECT
-  APPOINTMENT
   BOOKING
   SERVICE
-  CLINICAL_RECORD
   SUBJECT_RECORD
   REMINDER
   DOCUMENT_TEMPLATE

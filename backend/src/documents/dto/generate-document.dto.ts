@@ -108,7 +108,7 @@ export class GenerateDocumentDto {
     enum: DocumentEntityType,
     enumName: 'DocumentEntityType',
     description:
-      'Use SUBJECT for new prescription documents. PET remains accepted for legacy clients.',
+      'Prescription documents use SUBJECT.',
     example: DocumentEntityType.SUBJECT,
   })
   @Transform(({ value }) => enumString(value))
@@ -129,7 +129,7 @@ export class GenerateDocumentDto {
     enum: DocumentEntityType,
     enumName: 'DocumentRelatedEntityType',
     description:
-      'Use SUBJECT_RECORD for new prescription relations. CLINICAL_RECORD remains accepted for legacy clients.',
+      'Prescription relations use SUBJECT_RECORD.',
     example: DocumentEntityType.SUBJECT_RECORD,
   })
   @Transform(({ value }) => enumString(value))

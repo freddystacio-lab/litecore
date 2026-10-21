@@ -1669,8 +1669,8 @@ async function invalidateQuotes(
       ? queryClient.invalidateQueries({ queryKey: ['quote', quoteId] })
       : Promise.resolve(),
     queryClient.invalidateQueries({ queryKey: ['activity', 'QUOTE'] }),
-    queryClient.invalidateQueries({ queryKey: ['activity', 'TUTOR'] }),
-    queryClient.invalidateQueries({ queryKey: ['activity', 'PET'] }),
+    queryClient.invalidateQueries({ queryKey: ['activity', 'CUSTOMER'] }),
+    queryClient.invalidateQueries({ queryKey: ['activity', 'SUBJECT'] }),
     queryClient.invalidateQueries({ queryKey: ['activity', 'WORK_SESSION'] }),
   ]);
 }

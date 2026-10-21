@@ -1,17 +1,7 @@
 import { existsSync } from 'fs';
 import * as path from 'path';
-import {
-  ActivityLogEntityType,
-  AttachmentEntityType,
-  CustomFieldEntityType,
-  DocumentEntityType,
-  PrismaClient,
-} from '@prisma/client';
-
-type CountRow<T extends string | null = string> = {
-  key: T;
-  count: number | bigint;
-};
+import { PrismaClient } from '@prisma/client';
+import { countByText, getLegacySummary } from './litecore-enum-legacy-sql';
 
 type CustomFieldDefinitionCollision = {
   legacy_id: string;
@@ -60,34 +50,6 @@ type GeneratedDocumentLegacyCount = {
 
 const prisma = new PrismaClient();
 
-const legacyCustomFieldTypes = [
-  CustomFieldEntityType.TUTOR,
-  CustomFieldEntityType.PET,
-  CustomFieldEntityType.APPOINTMENT,
-  CustomFieldEntityType.CLINICAL_RECORD,
-] as const;
-
-const legacyAttachmentTypes = [
-  AttachmentEntityType.TUTOR,
-  AttachmentEntityType.PET,
-  AttachmentEntityType.APPOINTMENT,
-  AttachmentEntityType.CLINICAL_RECORD,
-] as const;
-
-const legacyDocumentTypes = [
-  DocumentEntityType.TUTOR,
-  DocumentEntityType.PET,
-  DocumentEntityType.APPOINTMENT,
-  DocumentEntityType.CLINICAL_RECORD,
-] as const;
-
-const legacyActivityTypes = [
-  ActivityLogEntityType.TUTOR,
-  ActivityLogEntityType.PET,
-  ActivityLogEntityType.APPOINTMENT,
-  ActivityLogEntityType.CLINICAL_RECORD,
-] as const;
-
 function printSection(title: string): void {
   console.log(`\n## ${title}`);
 }
@@ -113,31 +75,12 @@ function printRows<T extends Record<string, unknown>>(
   );
 }
 
-function mapGroupCounts<T extends string | null>(
-  rows: Array<{ key: T; _count: { _all: number } }>,
-): Array<CountRow<T>> {
-  return rows.map((row) => ({
-    key: row.key,
-    count: row._count._all,
-  }));
-}
-
 async function printCustomFields(): Promise<void> {
   printSection('CustomFieldDefinition');
 
-  const definitionCounts = await prisma.customFieldDefinition.groupBy({
-    by: ['entityType'],
-    _count: { _all: true },
-    orderBy: { entityType: 'asc' },
-  });
   printRows(
     'Conteos por entityType',
-    mapGroupCounts(
-      definitionCounts.map((row) => ({
-        key: row.entityType,
-        _count: row._count,
-      })),
-    ),
+    await countByText(prisma, 'CustomFieldDefinition', 'entityType'),
   );
 
   const definitionCollisions = await prisma.$queryRaw<
@@ -155,10 +98,10 @@ async function printCustomFields(): Promise<void> {
     join "CustomFieldDefinition" litecore
       on litecore.key = legacy.key
       and (
-        (legacy."entityType" = 'TUTOR' and litecore."entityType" = 'CUSTOMER') or
-        (legacy."entityType" = 'PET' and litecore."entityType" = 'SUBJECT') or
-        (legacy."entityType" = 'APPOINTMENT' and litecore."entityType" = 'BOOKING') or
-        (legacy."entityType" = 'CLINICAL_RECORD' and litecore."entityType" = 'SUBJECT_RECORD')
+        (legacy."entityType"::text = 'TUTOR' and litecore."entityType"::text = 'CUSTOMER') or
+        (legacy."entityType"::text = 'PET' and litecore."entityType"::text = 'SUBJECT') or
+        (legacy."entityType"::text = 'APPOINTMENT' and litecore."entityType"::text = 'BOOKING') or
+        (legacy."entityType"::text = 'CLINICAL_RECORD' and litecore."entityType"::text = 'SUBJECT_RECORD')
       )
     left join "CustomFieldValue" legacy_values
       on legacy_values."fieldDefinitionId" = legacy.id
@@ -180,7 +123,7 @@ async function printCustomFields(): Promise<void> {
     from "CustomFieldDefinition" definition
     join "CustomFieldValue" value
       on value."fieldDefinitionId" = definition.id
-    where definition."entityType" in ('TUTOR', 'PET', 'APPOINTMENT', 'CLINICAL_RECORD')
+    where definition."entityType"::text in ('TUTOR', 'PET', 'APPOINTMENT', 'CLINICAL_RECORD')
     group by definition.id, definition."entityType", definition.key
     order by definition."entityType"::text, definition.key
   `;
@@ -188,19 +131,9 @@ async function printCustomFields(): Promise<void> {
 
   printSection('CustomFieldValue');
 
-  const valueCounts = await prisma.customFieldValue.groupBy({
-    by: ['entityType'],
-    _count: { _all: true },
-    orderBy: { entityType: 'asc' },
-  });
   printRows(
     'Conteos por entityType',
-    mapGroupCounts(
-      valueCounts.map((row) => ({
-        key: row.entityType,
-        _count: row._count,
-      })),
-    ),
+    await countByText(prisma, 'CustomFieldValue', 'entityType'),
   );
 
   const valuesWithoutDefinition = await prisma.$queryRaw<
@@ -231,10 +164,10 @@ async function printCustomFields(): Promise<void> {
       on litecore."fieldDefinitionId" = legacy."fieldDefinitionId"
       and litecore."entityId" = legacy."entityId"
       and (
-        (legacy."entityType" = 'TUTOR' and litecore."entityType" = 'CUSTOMER') or
-        (legacy."entityType" = 'PET' and litecore."entityType" = 'SUBJECT') or
-        (legacy."entityType" = 'APPOINTMENT' and litecore."entityType" = 'BOOKING') or
-        (legacy."entityType" = 'CLINICAL_RECORD' and litecore."entityType" = 'SUBJECT_RECORD')
+        (legacy."entityType"::text = 'TUTOR' and litecore."entityType"::text = 'CUSTOMER') or
+        (legacy."entityType"::text = 'PET' and litecore."entityType"::text = 'SUBJECT') or
+        (legacy."entityType"::text = 'APPOINTMENT' and litecore."entityType"::text = 'BOOKING') or
+        (legacy."entityType"::text = 'CLINICAL_RECORD' and litecore."entityType"::text = 'SUBJECT_RECORD')
       )
     order by legacy."entityType"::text, legacy."fieldDefinitionId", legacy."entityId"
   `;
@@ -244,35 +177,24 @@ async function printCustomFields(): Promise<void> {
 async function printAttachments(): Promise<void> {
   printSection('Attachment');
 
-  const attachmentCounts = await prisma.attachment.groupBy({
-    by: ['entityType'],
-    _count: { _all: true },
-    orderBy: { entityType: 'asc' },
-  });
   printRows(
     'Conteos por entityType',
-    mapGroupCounts(
-      attachmentCounts.map((row) => ({
-        key: row.entityType,
-        _count: row._count,
-      })),
-    ),
+    await countByText(prisma, 'Attachment', 'entityType'),
   );
 
-  const attachmentCategoryCounts = await prisma.attachment.groupBy({
-    by: ['entityType', 'category'],
-    where: { entityType: { in: [...legacyAttachmentTypes] } },
-    _count: { _all: true },
-    orderBy: [{ entityType: 'asc' }, { category: 'asc' }],
-  });
-  printRows(
-    'Adjuntos legacy por categoria',
-    attachmentCategoryCounts.map((row) => ({
-      entityType: row.entityType,
-      category: row.category,
-      count: row._count._all,
-    })),
-  );
+  const attachmentCategoryCounts = await prisma.$queryRaw<
+    Array<{ entity_type: string; category: string; count: number | bigint }>
+  >`
+    select
+      "entityType"::text as entity_type,
+      category::text as category,
+      count(*) as count
+    from "Attachment"
+    where "entityType"::text in ('TUTOR', 'PET', 'APPOINTMENT', 'CLINICAL_RECORD')
+    group by 1, 2
+    order by 1, 2
+  `;
+  printRows('Adjuntos legacy por categoria', attachmentCategoryCounts);
 
   const primaryPhotoConflicts = await prisma.$queryRaw<PrimaryPhotoConflict[]>`
     select
@@ -281,7 +203,7 @@ async function printAttachments(): Promise<void> {
       string_agg(distinct "entityType"::text, ', ' order by "entityType"::text) as entity_types,
       string_agg(id, ', ' order by "createdAt") as attachment_ids
     from "Attachment"
-    where "entityType" in ('PET', 'SUBJECT')
+    where "entityType"::text in ('PET', 'SUBJECT')
       and category = 'PHOTO'
       and "isPrimary" = true
     group by "entityId"
@@ -316,34 +238,14 @@ async function printAttachments(): Promise<void> {
 async function printGeneratedDocuments(): Promise<void> {
   printSection('GeneratedDocument');
 
-  const documentCounts = await prisma.generatedDocument.groupBy({
-    by: ['entityType'],
-    _count: { _all: true },
-    orderBy: { entityType: 'asc' },
-  });
   printRows(
     'Conteos por entityType',
-    mapGroupCounts(
-      documentCounts.map((row) => ({
-        key: row.entityType,
-        _count: row._count,
-      })),
-    ),
+    await countByText(prisma, 'GeneratedDocument', 'entityType'),
   );
 
-  const relatedDocumentCounts = await prisma.generatedDocument.groupBy({
-    by: ['relatedEntityType'],
-    _count: { _all: true },
-    orderBy: { relatedEntityType: 'asc' },
-  });
   printRows(
     'Conteos por relatedEntityType',
-    mapGroupCounts(
-      relatedDocumentCounts.map((row) => ({
-        key: row.relatedEntityType,
-        _count: row._count,
-      })),
-    ),
+    await countByText(prisma, 'GeneratedDocument', 'relatedEntityType'),
   );
 
   const legacyDocuments = await prisma.$queryRaw<GeneratedDocumentLegacyCount[]>`
@@ -352,8 +254,8 @@ async function printGeneratedDocuments(): Promise<void> {
       "relatedEntityType"::text as related_entity_type,
       count(*) as count
     from "GeneratedDocument"
-    where "entityType" in ('TUTOR', 'PET', 'APPOINTMENT', 'CLINICAL_RECORD')
-      or "relatedEntityType" in ('TUTOR', 'PET', 'APPOINTMENT', 'CLINICAL_RECORD')
+    where "entityType"::text in ('TUTOR', 'PET', 'APPOINTMENT', 'CLINICAL_RECORD')
+      or "relatedEntityType"::text in ('TUTOR', 'PET', 'APPOINTMENT', 'CLINICAL_RECORD')
     group by "entityType", "relatedEntityType"
     order by "entityType"::text, "relatedEntityType"::text nulls first
   `;
@@ -363,19 +265,9 @@ async function printGeneratedDocuments(): Promise<void> {
 async function printActivity(): Promise<void> {
   printSection('ActivityLog');
 
-  const activityCounts = await prisma.activityLog.groupBy({
-    by: ['entityType'],
-    _count: { _all: true },
-    orderBy: { entityType: 'asc' },
-  });
   printRows(
     'Conteos por entityType',
-    mapGroupCounts(
-      activityCounts.map((row) => ({
-        key: row.entityType,
-        _count: row._count,
-      })),
-    ),
+    await countByText(prisma, 'ActivityLog', 'entityType'),
   );
 
   const legacyActions = await prisma.$queryRaw<ActivityActionCount[]>`
@@ -384,7 +276,7 @@ async function printActivity(): Promise<void> {
       action,
       count(*) as count
     from "ActivityLog"
-    where "entityType" in ('TUTOR', 'PET', 'APPOINTMENT', 'CLINICAL_RECORD')
+    where "entityType"::text in ('TUTOR', 'PET', 'APPOINTMENT', 'CLINICAL_RECORD')
       or action like 'tutor.%'
       or action like 'pet.%'
       or action like 'appointment.%'
@@ -398,45 +290,7 @@ async function printActivity(): Promise<void> {
 async function printSummary(): Promise<void> {
   printSection('Resumen de legacy obligatorio');
 
-  const [
-    customFieldDefinitions,
-    customFieldValues,
-    attachments,
-    generatedDocuments,
-    generatedDocumentRelations,
-    activityLogs,
-  ] = await Promise.all([
-    prisma.customFieldDefinition.count({
-      where: { entityType: { in: [...legacyCustomFieldTypes] } },
-    }),
-    prisma.customFieldValue.count({
-      where: { entityType: { in: [...legacyCustomFieldTypes] } },
-    }),
-    prisma.attachment.count({
-      where: { entityType: { in: [...legacyAttachmentTypes] } },
-    }),
-    prisma.generatedDocument.count({
-      where: { entityType: { in: [...legacyDocumentTypes] } },
-    }),
-    prisma.generatedDocument.count({
-      where: { relatedEntityType: { in: [...legacyDocumentTypes] } },
-    }),
-    prisma.activityLog.count({
-      where: { entityType: { in: [...legacyActivityTypes] } },
-    }),
-  ]);
-
-  console.table([
-    { table: 'CustomFieldDefinition', legacyRows: customFieldDefinitions },
-    { table: 'CustomFieldValue', legacyRows: customFieldValues },
-    { table: 'Attachment', legacyRows: attachments },
-    { table: 'GeneratedDocument.entityType', legacyRows: generatedDocuments },
-    {
-      table: 'GeneratedDocument.relatedEntityType',
-      legacyRows: generatedDocumentRelations,
-    },
-    { table: 'ActivityLog', legacyRows: activityLogs },
-  ]);
+  console.table(await getLegacySummary(prisma));
 }
 
 async function main(): Promise<void> {

@@ -434,14 +434,10 @@ export type CustomerInput = TutorInput;
 export type PetSex = 'UNKNOWN' | 'FEMALE' | 'MALE';
 
 export type AttachmentEntityType =
-  | 'TUTOR'
   | 'CUSTOMER'
-  | 'PET'
   | 'SUBJECT'
-  | 'APPOINTMENT'
   | 'BOOKING'
   | 'SERVICE'
-  | 'CLINICAL_RECORD'
   | 'SUBJECT_RECORD'
   | 'REMINDER'
   | 'DOCUMENT_TEMPLATE'
@@ -625,14 +621,10 @@ export type ReminderInput = {
 };
 
 export type CustomFieldEntityType =
-  | 'TUTOR'
   | 'CUSTOMER'
-  | 'PET'
   | 'SUBJECT'
-  | 'APPOINTMENT'
   | 'BOOKING'
   | 'SERVICE'
-  | 'CLINICAL_RECORD'
   | 'SUBJECT_RECORD'
   | 'REMINDER';
 
@@ -697,14 +689,10 @@ export type CustomFieldValuesInput = {
 };
 
 export type ActivityLogEntityType =
-  | 'TUTOR'
   | 'CUSTOMER'
-  | 'PET'
   | 'SUBJECT'
-  | 'APPOINTMENT'
   | 'BOOKING'
   | 'SERVICE'
-  | 'CLINICAL_RECORD'
   | 'SUBJECT_RECORD'
   | 'REMINDER'
   | 'CUSTOM_FIELD'
@@ -741,14 +729,10 @@ export type DocumentTemplateType =
   | 'OTHER';
 
 export type DocumentEntityType =
-  | 'TUTOR'
   | 'CUSTOMER'
-  | 'PET'
   | 'SUBJECT'
-  | 'APPOINTMENT'
   | 'BOOKING'
   | 'SERVICE'
-  | 'CLINICAL_RECORD'
   | 'SUBJECT_RECORD'
   | 'REMINDER'
   | 'WORK_SESSION'
@@ -803,9 +787,9 @@ export type GeneratedDocument = {
 
 export type GeneratePrescriptionInput = {
   templateId: string;
-  entityType: 'PET' | 'SUBJECT';
+  entityType: 'SUBJECT';
   entityId: string;
-  relatedEntityType?: 'CLINICAL_RECORD' | 'SUBJECT_RECORD';
+  relatedEntityType?: 'SUBJECT_RECORD';
   relatedEntityId?: string;
   issuedAt?: string;
   prescription: {

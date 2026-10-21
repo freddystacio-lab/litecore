@@ -562,7 +562,21 @@ Estado: completado en datos locales.
 
 ### Hito 26.6H - Retiro de legacy
 
-- Solo despues de QA global y respaldo.
-- Cambiar tipos frontend y backend a valores LiteCore.
-- Retirar compatibilidad legacy de APIs.
-- Evaluar recreacion de enums PostgreSQL sin valores antiguos.
+Estado: completado en la tarjeta 10 (`docs/tasks/10-enums-litecore-unicos.md`).
+
+- Migracion `20261021120000_drop_legacy_entity_type_values`: recrea
+  `CustomFieldEntityType`, `AttachmentEntityType`, `DocumentEntityType` y
+  `ActivityLogEntityType` sin `TUTOR`, `PET`, `APPOINTMENT` ni
+  `CLINICAL_RECORD`. La conversion de columnas mapea cualquier fila legacy
+  restante a su par LiteCore, por lo que incluye el backfill; si un par choca
+  con un indice unico, la migracion falla completa.
+- Backend y frontend usan solo valores LiteCore; se retiraron las consultas
+  duales (`compatibleEntityTypes`) y las opciones "(legacy)" del selector de
+  campos personalizados. Un valor legacy enviado a la API responde
+  `400 VALIDATION_ERROR` (regresion `ENUM-001`).
+- `preflight:litecore-enum-backfill` y `backfill:litecore-enum` comparan como
+  texto (`backend/scripts/litecore-enum-legacy-sql.ts`) y funcionan antes y
+  despues de la migracion.
+- Sin cambios: acciones historicas (`pet.created`, etc.), `SystemEvent`,
+  snapshots de documentos, codigos de error (`PET_NOT_FOUND`, etc.), rutas
+  `/tutors`, `/pets`, `/appointments`, `/clinical-records` y modelos Prisma.

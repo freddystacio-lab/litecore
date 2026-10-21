@@ -8,8 +8,6 @@ export class DocumentEntityParamDto {
   @ApiProperty({
     enum: DocumentEntityType,
     enumName: 'DocumentEntityType',
-    description:
-      'SUBJECT lists new prescription documents and compatible legacy PET documents.',
     example: DocumentEntityType.SUBJECT,
   })
   @Transform(({ value }) => enumString(value))

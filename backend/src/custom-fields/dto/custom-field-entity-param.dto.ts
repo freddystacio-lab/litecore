@@ -8,7 +8,7 @@ export class CustomFieldEntityParamDto {
   @ApiProperty({
     enum: CustomFieldEntityType,
     enumName: 'CustomFieldEntityType',
-    example: CustomFieldEntityType.PET,
+    example: CustomFieldEntityType.SUBJECT,
   })
   @Transform(({ value }) => enumString(value))
   @IsEnum(CustomFieldEntityType)

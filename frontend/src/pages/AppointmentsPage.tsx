@@ -39,6 +39,7 @@ import { useNavigate } from 'react-router-dom';
 import { z } from 'zod';
 import {
   bookingsApi,
+  getCustomFieldValues,
   listPets,
   listTutors,
   startWorkSessionFromAppointment,
@@ -75,7 +76,6 @@ import {
 import {
   CustomFieldValuesEditor,
   CustomFieldValuesSummary,
-  getCompatibleCustomFieldValues,
 } from './custom-fields-ui';
 
 const appointmentStatusLabels: Record<AppointmentStatus, string> = {
@@ -237,8 +237,8 @@ export function AppointmentsPage() {
     queries: appointments.map((appointment) => ({
       enabled: Boolean(token),
       queryFn: () =>
-        getCompatibleCustomFieldValues(token!, 'BOOKING', appointment.id),
-      queryKey: ['custom-field-values', 'BOOKING', appointment.id, 'compatible'],
+        getCustomFieldValues(token!, 'BOOKING', appointment.id),
+      queryKey: ['custom-field-values', 'BOOKING', appointment.id],
     })),
   });
   const petsById = useMemo(() => buildPetsById(pets), [pets]);

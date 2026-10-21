@@ -2018,7 +2018,7 @@ export class WorkSessionsService {
 
     if (workSession.appointmentId && clinicalRecordResult.appointmentCompleted) {
       await this.activityLogs.record({
-        entityType: ActivityLogEntityType.APPOINTMENT,
+        entityType: ActivityLogEntityType.BOOKING,
         entityId: workSession.appointmentId,
         actorUserId: actor.id,
         action: 'work_session.completed',

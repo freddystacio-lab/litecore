@@ -89,14 +89,10 @@ const allowedFileTypes: AllowedFileType[] = [
 
 const entityTypeToSystemEventEntityType: Record<AttachmentEntityType, string> =
   {
-    [AttachmentEntityType.TUTOR]: 'Tutor',
     [AttachmentEntityType.CUSTOMER]: 'Tutor',
-    [AttachmentEntityType.PET]: 'Pet',
     [AttachmentEntityType.SUBJECT]: 'Pet',
-    [AttachmentEntityType.APPOINTMENT]: 'Appointment',
     [AttachmentEntityType.BOOKING]: 'Appointment',
     [AttachmentEntityType.SERVICE]: 'Service',
-    [AttachmentEntityType.CLINICAL_RECORD]: 'ClinicalRecord',
     [AttachmentEntityType.SUBJECT_RECORD]: 'ClinicalRecord',
     [AttachmentEntityType.REMINDER]: 'Reminder',
     [AttachmentEntityType.DOCUMENT_TEMPLATE]: 'DocumentTemplate',
@@ -111,14 +107,10 @@ const entityTypeToActivityLogEntityType: Record<
   AttachmentEntityType,
   ActivityLogEntityType
 > = {
-  [AttachmentEntityType.TUTOR]: ActivityLogEntityType.TUTOR,
   [AttachmentEntityType.CUSTOMER]: ActivityLogEntityType.CUSTOMER,
-  [AttachmentEntityType.PET]: ActivityLogEntityType.PET,
   [AttachmentEntityType.SUBJECT]: ActivityLogEntityType.SUBJECT,
-  [AttachmentEntityType.APPOINTMENT]: ActivityLogEntityType.APPOINTMENT,
   [AttachmentEntityType.BOOKING]: ActivityLogEntityType.BOOKING,
   [AttachmentEntityType.SERVICE]: ActivityLogEntityType.SERVICE,
-  [AttachmentEntityType.CLINICAL_RECORD]: ActivityLogEntityType.CLINICAL_RECORD,
   [AttachmentEntityType.SUBJECT_RECORD]: ActivityLogEntityType.SUBJECT_RECORD,
   [AttachmentEntityType.REMINDER]: ActivityLogEntityType.REMINDER,
   [AttachmentEntityType.DOCUMENT_TEMPLATE]: ActivityLogEntityType.DOCUMENT,
@@ -176,9 +168,7 @@ export class AttachmentsService {
 
     const attachments = await this.prisma.attachment.findMany({
       where: {
-        entityType: {
-          in: this.compatibleEntityTypes(entityType),
-        },
+        entityType: entityType,
         entityId,
         category,
       },
@@ -273,9 +263,7 @@ export class AttachmentsService {
         if (input.isPrimary) {
           await transaction.attachment.updateMany({
             where: {
-              entityType: {
-                in: this.compatibleEntityTypes(input.entityType),
-              },
+              entityType: input.entityType,
               entityId: input.entityId,
               category: input.category,
               isPrimary: true,
@@ -322,7 +310,7 @@ export class AttachmentsService {
   ): Promise<AttachmentResponse> {
     return this.uploadAttachment(
       {
-        entityType: AttachmentEntityType.PET,
+        entityType: AttachmentEntityType.SUBJECT,
         entityId: petId,
         category: AttachmentCategory.PHOTO,
         file,
@@ -361,9 +349,7 @@ export class AttachmentsService {
     const attachment = await this.prisma.$transaction(async (transaction) => {
       await transaction.attachment.updateMany({
         where: {
-          entityType: {
-            in: this.compatibleEntityTypes(currentAttachment.entityType),
-          },
+          entityType: currentAttachment.entityType,
           entityId: currentAttachment.entityId,
           category: currentAttachment.category,
           isPrimary: true,
@@ -527,9 +513,7 @@ export class AttachmentsService {
 
     const attachments = await this.prisma.attachment.findMany({
       where: {
-        entityType: {
-          in: this.compatibleEntityTypes(AttachmentEntityType.SUBJECT),
-        },
+        entityType: AttachmentEntityType.SUBJECT,
         entityId: {
           in: petIds,
         },
@@ -561,9 +545,7 @@ export class AttachmentsService {
   ): Promise<AttachmentResponse | null> {
     const attachment = await this.prisma.attachment.findFirst({
       where: {
-        entityType: {
-          in: this.compatibleEntityTypes(AttachmentEntityType.SUBJECT),
-        },
+        entityType: AttachmentEntityType.SUBJECT,
         entityId: petId,
         category: AttachmentCategory.PHOTO,
         isPrimary: true,
@@ -733,18 +715,14 @@ export class AttachmentsService {
   ): Promise<boolean> {
     switch (entityType) {
       case AttachmentEntityType.CUSTOMER:
-      case AttachmentEntityType.TUTOR:
         return this.existsById(this.prisma.tutor, entityId);
       case AttachmentEntityType.SUBJECT:
-      case AttachmentEntityType.PET:
         return this.existsById(this.prisma.pet, entityId);
       case AttachmentEntityType.BOOKING:
-      case AttachmentEntityType.APPOINTMENT:
         return this.existsById(this.prisma.appointment, entityId);
       case AttachmentEntityType.SERVICE:
         return this.existsById(this.prisma.service, entityId);
       case AttachmentEntityType.SUBJECT_RECORD:
-      case AttachmentEntityType.CLINICAL_RECORD:
         return this.existsById(this.prisma.clinicalRecord, entityId);
       case AttachmentEntityType.REMINDER:
         return this.existsById(this.prisma.reminder, entityId);
@@ -763,33 +741,6 @@ export class AttachmentsService {
             entityType,
           },
         });
-    }
-  }
-
-  private compatibleEntityTypes(
-    entityType: AttachmentEntityType,
-  ): AttachmentEntityType[] {
-    switch (entityType) {
-      case AttachmentEntityType.CUSTOMER:
-      case AttachmentEntityType.TUTOR:
-        return [AttachmentEntityType.TUTOR, AttachmentEntityType.CUSTOMER];
-      case AttachmentEntityType.SUBJECT:
-      case AttachmentEntityType.PET:
-        return [AttachmentEntityType.PET, AttachmentEntityType.SUBJECT];
-      case AttachmentEntityType.BOOKING:
-      case AttachmentEntityType.APPOINTMENT:
-        return [
-          AttachmentEntityType.APPOINTMENT,
-          AttachmentEntityType.BOOKING,
-        ];
-      case AttachmentEntityType.SUBJECT_RECORD:
-      case AttachmentEntityType.CLINICAL_RECORD:
-        return [
-          AttachmentEntityType.CLINICAL_RECORD,
-          AttachmentEntityType.SUBJECT_RECORD,
-        ];
-      default:
-        return [entityType];
     }
   }
 
@@ -941,7 +892,7 @@ export class AttachmentsService {
 
   private getUploadActivityAction(attachment: AttachmentEntity): string {
     if (
-      attachment.entityType === AttachmentEntityType.PET &&
+      attachment.entityType === AttachmentEntityType.SUBJECT &&
       attachment.category === AttachmentCategory.PHOTO &&
       attachment.isPrimary
     ) {
@@ -953,7 +904,7 @@ export class AttachmentsService {
 
   private getDeleteActivityAction(attachment: AttachmentEntity): string {
     if (
-      attachment.entityType === AttachmentEntityType.PET &&
+      attachment.entityType === AttachmentEntityType.SUBJECT &&
       attachment.category === AttachmentCategory.PHOTO &&
       attachment.isPrimary
     ) {
