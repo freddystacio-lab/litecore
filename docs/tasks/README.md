@@ -19,7 +19,7 @@ Una tarjeta está lista cuando todas sus dependencias están en estado `integrad
 | 07 | [Reducir README a entrada portable](07-readme-entrada-portable.md) | paralela | free | 06 | pendiente |
 | 08 | [Archivar handoffs y prompts de hitos cerrados](08-archivar-hitos.md) | paralela | free | 03 | pendiente |
 | 09 | [Actualizar AGENTS.md para WSL y stack documentado](09-agents-wsl-stack.md) | paralela | codex-high | 06 | pendiente |
-| 10 | [Enums LiteCore únicos: retirar valores legacy](10-enums-litecore-unicos.md) | base | codex-xhigh | 03 | pendiente |
+| 10 | [Enums LiteCore únicos: retirar valores legacy](10-enums-litecore-unicos.md) | base | codex-xhigh | 03 | en revisión (`8730a4a` en `fix/litecore-enums-canonical`; base demo migrada; sin integrar en `main`) |
 | 11 | [Retirar banderas sin efecto de Configuración](11-retirar-banderas-sin-efecto.md) | base | codex-xhigh | 10 | pendiente |
 | 12 | [Descuento real en cotizaciones y ventas](12-descuento-real.md) | base | codex-xhigh | 11 | pendiente |
 | 13 | [Fecha de la ficha clínica en la zona del negocio](13-fecha-ficha-zona-negocio.md) | base | free | 12 | pendiente |

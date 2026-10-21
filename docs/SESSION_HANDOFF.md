@@ -5,7 +5,7 @@
 - **Objetivo vigente:** convertir LiteCore en un SaaS **multi-rubro** (decisión D1). El plan está en [SAAS_ROADMAP.md](SAAS_ROADMAP.md): fases F0–F7 y decisiones D1–D10.
 - **Tareas:** [tasks/README.md](tasks/README.md).
   - F0 (orden): 01–04 integradas; 05 en revisión (inventario hecho, requiere autorización); 06–09 pendientes.
-  - F1 (foco, deuda y base multi-rubro): tarjetas 10–18 escritas y listas.
+  - F1 (foco, deuda y base multi-rubro): 10 en revisión en la rama `fix/litecore-enums-canonical` (`8730a4a`: enums solo LiteCore, migración `20261021120000_drop_legacy_entity_type_values` ya aplicada a la base demo con respaldo previo; `test:qa` 226/226); 11–18 pendientes.
   - Orden de la F1: 10 → 11 → 12 → 13 en secuencia; 14 y 17 en paralelo desde ya; 15 y 16 después de la 12; 18 (spec multi-rubro) después de la 10 y la 17. La F2 (multiempresa) no empieza hasta aprobar la 18.
 - **Decisiones tomadas:**
   - D1: multi-rubro sí o sí.
@@ -43,7 +43,7 @@
 
 ## Siguiente paso
 
-1. En una sesión nueva: empezar la F1 por la tarjeta 10, o por la 14 o la 17 si se prefiere bajo riesgo.
+1. Con autorización del usuario: integrar `fix/litecore-enums-canonical` en `main` (la base demo ya tiene la migración; `main` sin la rama no coincide con ella). Después, tarjeta 11; en paralelo, 14 o 17.
 2. Cuando el usuario lo autorice: completar la tarjeta 05 y crear el repositorio privado en GitHub.
 
 ## Lectura recomendada
