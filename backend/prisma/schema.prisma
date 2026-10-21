@@ -431,6 +431,8 @@ model Pet {
   workSessions    WorkSession[]
   quotes          Quote[]
   sales           Sale[]
+
+  @@index([tutorId])
 }
 
 model Service {
@@ -552,6 +554,11 @@ model Appointment {
   createdBy   User?             @relation(fields: [createdById], references: [id])
   reminders   Reminder[]
   workSession WorkSession?
+
+  // Overlaps per pet are rejected by the "Appointment_pet_no_overlap" exclusion
+  // constraint (raw SQL migration); Prisma cannot express it in this schema.
+  @@index([startAt])
+  @@index([petId, startAt])
 }
 
 model WorkSession {
@@ -657,6 +664,7 @@ model ClinicalRecord {
   workSession   WorkSession? @relation(fields: [workSessionId], references: [id], onDelete: Restrict)
 
   @@index([workSessionId, createdAt])
+  @@index([petId, createdAt])
 }
 
 model Reminder {
@@ -675,6 +683,8 @@ model Reminder {
   workSession   WorkSession?   @relation(fields: [workSessionId], references: [id], onDelete: Restrict)
 
   @@index([workSessionId, dueAt])
+  @@index([status, dueAt])
+  @@index([petId, dueAt])
 }
 
 model BusinessSettings {

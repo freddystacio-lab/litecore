@@ -50,6 +50,7 @@ async function main(): Promise<void> {
 
     await run('backend lint', process.execPath, npmArgs(['run', 'lint']), qaEnvironment);
     await run('backend build', process.execPath, npmArgs(['run', 'build']), qaEnvironment);
+    await run('business day checks', process.execPath, npmArgs(['run', 'test:business-day']), qaEnvironment);
     await run('database check', process.execPath, npmArgs(['run', 'db:check']), qaEnvironment);
     await run('Prisma validate', process.execPath, npxArgs(['prisma', 'validate']), qaEnvironment);
     await run('Prisma migration status', process.execPath, npxArgs(['prisma', 'migrate', 'status']), qaEnvironment);

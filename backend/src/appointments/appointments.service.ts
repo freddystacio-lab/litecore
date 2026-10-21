@@ -10,6 +10,7 @@ import {
   Prisma,
 } from '@prisma/client';
 import { ActivityLogsService } from '../activity-logs/activity-logs.service';
+import { isConstraintViolation } from '../prisma/constraint-violation';
 import { PrismaService } from '../prisma/prisma.service';
 import { SystemEventContext } from '../system-events/system-events.types';
 import { SystemEventsService } from '../system-events/system-events.service';
@@ -30,10 +31,14 @@ const appointmentSelect = {
   updatedAt: true,
 } satisfies Prisma.AppointmentSelect;
 
+// Keep in sync with the WHERE clause of the "Appointment_pet_no_overlap"
+// exclusion constraint (migration 20261020120000).
 const nonBlockingStatuses: AppointmentStatus[] = [
   AppointmentStatus.CANCELLED,
   AppointmentStatus.NO_SHOW,
 ];
+
+const PET_OVERLAP_CONSTRAINT = 'Appointment_pet_no_overlap';
 
 type AppointmentResponse = Prisma.AppointmentGetPayload<{
   select: typeof appointmentSelect;
@@ -103,18 +108,20 @@ export class AppointmentsService {
       );
     }
 
-    const appointment = await this.prisma.appointment.create({
-      data: {
-        startAt: input.startAt,
-        endAt: input.endAt,
-        reason: input.reason ?? null,
-        status,
-        petId: input.petId,
-        serviceId: input.serviceId ?? null,
-        createdById: input.createdById ?? null,
-      },
-      select: appointmentSelect,
-    });
+    const appointment = await this.withPetOverlapGuard(() =>
+      this.prisma.appointment.create({
+        data: {
+          startAt: input.startAt,
+          endAt: input.endAt,
+          reason: input.reason ?? null,
+          status,
+          petId: input.petId,
+          serviceId: input.serviceId ?? null,
+          createdById: input.createdById ?? null,
+        },
+        select: appointmentSelect,
+      }),
+    );
 
     await this.systemEvents.recordAudit({
       action: 'appointment.created',
@@ -199,13 +206,15 @@ export class AppointmentsService {
       );
     }
 
-    const appointment = await this.prisma.appointment.update({
-      where: {
-        id,
-      },
-      data,
-      select: appointmentSelect,
-    });
+    const appointment = await this.withPetOverlapGuard(() =>
+      this.prisma.appointment.update({
+        where: {
+          id,
+        },
+        data,
+        select: appointmentSelect,
+      }),
+    );
 
     await this.systemEvents.recordAudit({
       action: 'appointment.updated',
@@ -402,6 +411,23 @@ export class AppointmentsService {
         code: 'APPOINTMENT_INVALID_TIME_RANGE',
         message: 'Appointment endAt must be after startAt.',
       });
+    }
+  }
+
+  // ensureNoPetScheduleConflict gives a detailed error in the common case; this
+  // catches the race where two requests pass that check at the same time and
+  // the database exclusion constraint rejects the second write.
+  private async withPetOverlapGuard<T>(write: () => Promise<T>): Promise<T> {
+    try {
+      return await write();
+    } catch (error) {
+      if (isConstraintViolation(error, PET_OVERLAP_CONSTRAINT)) {
+        throw new ConflictException({
+          code: 'APPOINTMENT_TIME_CONFLICT',
+          message: 'Pet already has an appointment in this time range.',
+        });
+      }
+      throw error;
     }
   }
 

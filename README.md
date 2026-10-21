@@ -450,7 +450,22 @@ El comando comprueba:
 - Esquema, aplicacion y estado de migraciones Prisma.
 - Lint y build del frontend.
 - Pruebas funcionales de API, Auth, roles, usuarios, CRUD, WorkSessions, modulos, campos personalizados, adjuntos, documentos, cotizaciones con productos, productos, inventario, ventas, auditoria y privacidad.
+- Restricciones de integridad en base de datos (`INT-001` a `INT-006`): ventas, pagos, caja, citas superpuestas (incluidas peticiones simultaneas) y dia de reportes en la zona horaria del negocio.
 - 5 pruebas de configuracion segura para produccion y modo demo.
+
+`npm run test:business-day` prueba sin base de datos el calculo del dia de
+negocio en `BusinessSettings.timeZone` (incluidos los cambios de horario de
+Chile); `test:qa` tambien lo ejecuta.
+
+Antes de aplicar la migracion `20261020120000_add_money_integrity_and_agenda_guards`
+sobre una base con datos (demo o real), ejecutar el preflight read-only. Lista
+las filas que harian fallar las nuevas restricciones de ventas, pagos, caja y
+citas superpuestas, y termina con codigo 1 si encuentra alguna:
+
+```bash
+cd backend
+npm run preflight:integrity-constraints
+```
 
 El reporte JSON tecnico se genera en `backend/test-results/` y queda ignorado
 por Git. Para pruebas manuales, usar `docs/VetLite_QA_Test_Cases.xlsx`, que

@@ -17,6 +17,12 @@ import {
   UserRole,
   WorkSessionStatus,
 } from '@prisma/client';
+import {
+  DEFAULT_BUSINESS_TIME_ZONE,
+  businessDayRange,
+  isCalendarDate,
+  isValidTimeZone,
+} from '../common/time/business-day';
 import { PrismaService } from '../prisma/prisma.service';
 import { SystemEventContext } from '../system-events/system-events.types';
 import { DashboardQueryDto } from './dto/dashboard-query.dto';
@@ -35,6 +41,7 @@ type DashboardRange = {
   businessDate: string;
   from: Date;
   to: Date;
+  timeZone: string;
 };
 
 const paymentMethods = [
@@ -72,7 +79,7 @@ export class ReportsService {
     context?: ReportsOperationContext,
   ) {
     const actor = this.requireActor(context);
-    const range = this.resolveUtcDayRange(query.date);
+    const range = await this.resolveBusinessDayRange(query.date);
     const [
       cash,
       sales,
@@ -94,7 +101,7 @@ export class ReportsService {
       range: {
         from: range.from,
         to: range.to,
-        timeZone: 'UTC',
+        timeZone: range.timeZone,
         startInclusive: true,
         endExclusive: true,
       },
@@ -122,22 +129,26 @@ export class ReportsService {
     };
   }
 
-  private resolveUtcDayRange(date?: string): DashboardRange {
-    const businessDate = date ?? new Date().toISOString().slice(0, 10);
-    const from = new Date(`${businessDate}T00:00:00.000Z`);
-
-    if (
-      Number.isNaN(from.getTime()) ||
-      from.toISOString().slice(0, 10) !== businessDate
-    ) {
+  // A business day runs from local midnight to the next local midnight in
+  // BusinessSettings.timeZone, so evening activity in Chile stays on its own day.
+  private async resolveBusinessDayRange(date?: string): Promise<DashboardRange> {
+    if (date !== undefined && !isCalendarDate(date)) {
       throw new BadRequestException({
         code: 'REPORTS_INVALID_DATE',
         message: 'date must be a valid YYYY-MM-DD calendar date.',
       });
     }
 
-    const to = new Date(from.getTime() + 24 * 60 * 60 * 1000);
-    return { businessDate, from, to };
+    const settings = await this.prisma.businessSettings.findUnique({
+      where: { id: 'default' },
+      select: { timeZone: true },
+    });
+    const timeZone =
+      settings?.timeZone && isValidTimeZone(settings.timeZone)
+        ? settings.timeZone
+        : DEFAULT_BUSINESS_TIME_ZONE;
+
+    return businessDayRange(timeZone, date);
   }
 
   private async getCash(actor: ReportsActor) {

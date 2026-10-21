@@ -39,7 +39,12 @@ import {
   roleHasPermission,
   rolePermissionsAreCanonical,
 } from '../src/auth/permissions';
+import {
+  DEFAULT_BUSINESS_TIME_ZONE,
+  businessDayRange,
+} from '../src/common/time/business-day';
 import { NotificationRulesService } from '../src/notifications/notification-rules.service';
+import { isConstraintViolation } from '../src/prisma/constraint-violation';
 import { NotificationsService } from '../src/notifications/notifications.service';
 import { SystemEventsService } from '../src/system-events/system-events.service';
 
@@ -120,6 +125,7 @@ async function main(): Promise<void> {
     await runNotificationTests();
     await runNotificationRuleTests();
     await runReportsDashboardTests();
+    await runIntegrityConstraintTests();
     await runPrivacyRequestTests();
     await runPrivacyAndAuditTests();
     await runPasswordResetAndLogoutTests();
@@ -6803,6 +6809,7 @@ async function runNotificationRuleTests(): Promise<void> {
       createdById: adminUserId,
       createdAt: new Date(now.getTime() - 9 * 24 * 60 * 60 * 1000),
       issuedAt: new Date(now.getTime() - 9 * 24 * 60 * 60 * 1000),
+      subtotalCents: 2500,
       totalCents: 2500,
       notes: sensitiveSaleNotes,
     },
@@ -7229,6 +7236,8 @@ async function createReportsDashboardFixture(): Promise<ReportsDashboardFixture>
       createdById: adminUserId,
       issuedAt: at(8),
       confirmedAt: at(8, 10),
+      confirmedById: adminUserId,
+      subtotalCents: 1000,
       totalCents: 1000,
     },
   });
@@ -7240,6 +7249,8 @@ async function createReportsDashboardFixture(): Promise<ReportsDashboardFixture>
       createdById: staffUserId,
       issuedAt: at(8, 20),
       confirmedAt: at(8, 30),
+      confirmedById: staffUserId,
+      subtotalCents: 333,
       totalCents: 333,
     },
   });
@@ -7250,6 +7261,7 @@ async function createReportsDashboardFixture(): Promise<ReportsDashboardFixture>
       sourceType: SaleSourceType.DIRECT,
       createdById: adminUserId,
       issuedAt: at(9),
+      subtotalCents: 2000,
       totalCents: 2000,
     },
   });
@@ -7260,6 +7272,7 @@ async function createReportsDashboardFixture(): Promise<ReportsDashboardFixture>
       sourceType: SaleSourceType.DIRECT,
       createdById: adminUserId,
       issuedAt: at(9, 15),
+      subtotalCents: 900,
       totalCents: 900,
     },
   });
@@ -7271,6 +7284,9 @@ async function createReportsDashboardFixture(): Promise<ReportsDashboardFixture>
       createdById: adminUserId,
       issuedAt: at(9, 30),
       cancelledAt: at(9, 35),
+      cancelledById: adminUserId,
+      cancellationReason: 'Cancelacion QA.',
+      subtotalCents: 800,
       totalCents: 800,
     },
   });
@@ -7282,7 +7298,11 @@ async function createReportsDashboardFixture(): Promise<ReportsDashboardFixture>
       createdById: adminUserId,
       issuedAt: at(9, 45),
       confirmedAt: at(9, 50),
+      confirmedById: adminUserId,
       voidedAt: at(9, 55),
+      voidedById: adminUserId,
+      voidReason: 'Anulacion QA.',
+      subtotalCents: 700,
       totalCents: 700,
     },
   });
@@ -7530,6 +7550,171 @@ async function createReportsDashboardFixture(): Promise<ReportsDashboardFixture>
   };
 }
 
+// Database guards from migration 20261020120000_add_money_integrity_and_agenda_guards.
+// Each test writes straight through Prisma (bypassing the services) to prove the
+// database itself rejects invalid rows, and removes everything it creates.
+async function runIntegrityConstraintTests(): Promise<void> {
+  const expectConstraint = async (constraint: string, write: () => Promise<unknown>) => {
+    try {
+      await write();
+    } catch (error) {
+      assert(
+        isConstraintViolation(error, constraint),
+        `Expected ${constraint}, received: ${String(error instanceof Error ? error.message : error).slice(0, 240)}`,
+      );
+      return;
+    }
+    throw new Error(`Write was accepted; ${constraint} must reject it.`);
+  };
+
+  await check('INT-001', 'Integrity', 'Sales reject inconsistent totals and incomplete transitions', 'CHECK constraints reject the writes', async () => {
+    await expectConstraint('Sale_total_consistency_check', () =>
+      prisma.sale.create({
+        data: { number: `${runId}-INT-TOTAL`, sourceType: SaleSourceType.DIRECT, createdById: adminUserId, subtotalCents: 1000, totalCents: 900 },
+      }),
+    );
+    await expectConstraint('Sale_cancellation_fields_check', () =>
+      prisma.sale.create({
+        data: { number: `${runId}-INT-CANCEL`, status: SaleStatus.CANCELLED, sourceType: SaleSourceType.DIRECT, createdById: adminUserId, cancelledAt: new Date() },
+      }),
+    );
+    await expectConstraint('Sale_source_consistency_check', () =>
+      prisma.sale.create({
+        data: { number: `${runId}-INT-SOURCE`, sourceType: SaleSourceType.QUOTE, createdById: adminUserId },
+      }),
+    );
+    return 'Inconsistent total, cancellation without actor/reason and QUOTE sale without quote rejected';
+  });
+
+  await check('INT-002', 'Integrity', 'Payments and cash movements reject non-positive amounts and partial voids', 'CHECK constraints reject the writes', async () => {
+    const openedAt = new Date();
+    const sale = await prisma.sale.create({
+      data: { number: `${runId}-INT-PAY`, sourceType: SaleSourceType.DIRECT, createdById: adminUserId },
+    });
+    const session = await prisma.cashSession.create({
+      data: {
+        status: CashSessionStatus.CLOSED, openedAt, openedById: adminUserId, closedAt: openedAt, closedById: adminUserId,
+        expectedCashCents: 0, countedCashCents: 0, differenceCents: 0,
+      },
+    });
+    try {
+      await expectConstraint('Payment_amount_positive_check', () =>
+        prisma.payment.create({
+          data: { saleId: sale.id, amountCents: 0, method: PaymentMethod.CASH, receivedById: adminUserId },
+        }),
+      );
+      await expectConstraint('Payment_void_fields_check', () =>
+        prisma.payment.create({
+          data: { saleId: sale.id, amountCents: 100, method: PaymentMethod.CASH, receivedById: adminUserId, voidedAt: new Date() },
+        }),
+      );
+      await expectConstraint('CashMovement_amount_positive_check', () =>
+        prisma.cashMovement.create({
+          data: { cashSessionId: session.id, type: CashMovementType.ADMIN_IN, amountCents: -5, reason: 'QA', createdById: adminUserId },
+        }),
+      );
+    } finally {
+      await prisma.payment.deleteMany({ where: { saleId: sale.id } });
+      await prisma.cashMovement.deleteMany({ where: { cashSessionId: session.id } });
+      await prisma.cashSession.delete({ where: { id: session.id } });
+      await prisma.sale.delete({ where: { id: sale.id } });
+    }
+    return 'Zero payment, half-voided payment and negative cash movement rejected';
+  });
+
+  await check('INT-003', 'Integrity', 'Closed cash sessions must reconcile', 'CHECK rejects a wrong difference and an open session with closing data', async () => {
+    const openedAt = new Date();
+    await expectConstraint('CashSession_closing_fields_check', () =>
+      prisma.cashSession.create({
+        data: {
+          status: CashSessionStatus.CLOSED, openedAt, openedById: adminUserId, closedAt: openedAt, closedById: adminUserId,
+          expectedCashCents: 1000, countedCashCents: 900, differenceCents: 0,
+        },
+      }),
+    );
+    await expectConstraint('CashSession_closing_fields_check', () =>
+      prisma.cashSession.create({
+        data: { status: CashSessionStatus.CLOSED, openedAt, openedById: adminUserId },
+      }),
+    );
+    return 'Unreconciled and incomplete closures rejected';
+  });
+
+  const agenda = await (async () => {
+    const tutor = await prisma.tutor.create({ data: { firstName: `${runId} Agenda`, lastName: 'Integridad', phone: '+56933333333' } });
+    const pet = await prisma.pet.create({ data: { name: `${runId} Agenda Mascota`, species: 'Felino', tutorId: tutor.id } });
+    const startAt = new Date(Date.now() + 60 * 24 * 60 * 60 * 1000);
+    startAt.setUTCMinutes(0, 0, 0);
+    return { tutorId: tutor.id, petId: pet.id, startAt, endAt: new Date(startAt.getTime() + 30 * 60_000) };
+  })();
+
+  try {
+    await check('INT-004', 'Integrity', 'Database rejects overlapping active appointments for a pet', 'EXCLUDE rejects overlap; cancelled overlap allowed', async () => {
+      await prisma.appointment.create({
+        data: { petId: agenda.petId, startAt: agenda.startAt, endAt: agenda.endAt, status: AppointmentStatus.SCHEDULED },
+      });
+      await expectConstraint('Appointment_pet_no_overlap', () =>
+        prisma.appointment.create({
+          data: {
+            petId: agenda.petId,
+            startAt: new Date(agenda.startAt.getTime() + 10 * 60_000),
+            endAt: new Date(agenda.endAt.getTime() + 10 * 60_000),
+            status: AppointmentStatus.CONFIRMED,
+          },
+        }),
+      );
+      await prisma.appointment.create({
+        data: { petId: agenda.petId, startAt: agenda.startAt, endAt: agenda.endAt, status: AppointmentStatus.CANCELLED },
+      });
+      // Back-to-back slots share an endpoint but do not overlap ('[)' range).
+      await prisma.appointment.create({
+        data: { petId: agenda.petId, startAt: agenda.endAt, endAt: new Date(agenda.endAt.getTime() + 30 * 60_000), status: AppointmentStatus.SCHEDULED },
+      });
+      return 'Overlap rejected by the database; cancelled and back-to-back appointments accepted';
+    });
+
+    await check('INT-005', 'Integrity', 'Concurrent bookings for the same slot create exactly one appointment', '1 x 201 and 4 x 409 APPOINTMENT_TIME_CONFLICT', async () => {
+      const slotStart = new Date(agenda.startAt.getTime() + 24 * 60 * 60 * 1000);
+      const slotEnd = new Date(slotStart.getTime() + 30 * 60_000);
+      const responses = await Promise.all(
+        Array.from({ length: 5 }, () =>
+          api<{ id: string }>('POST', '/appointments', {
+            token: adminToken,
+            body: { startAt: slotStart.toISOString(), endAt: slotEnd.toISOString(), petId: agenda.petId },
+          }),
+        ),
+      );
+      const created = responses.filter((response) => response.status === 201);
+      const conflicts = responses.filter((response) => response.status === 409 && response.json.error?.code === 'APPOINTMENT_TIME_CONFLICT');
+      assert(created.length === 1 && conflicts.length === 4, `statuses: ${responses.map((response) => `${response.status} ${response.json.error?.code ?? ''}`.trim()).join(', ')}`);
+      const stored = await prisma.appointment.count({ where: { petId: agenda.petId, startAt: slotStart } });
+      assert(stored === 1, `expected 1 stored appointment, found ${stored}`);
+      return '1 created, 4 rejected with APPOINTMENT_TIME_CONFLICT, 1 row stored';
+    });
+  } finally {
+    await prisma.appointment.deleteMany({ where: { petId: agenda.petId } });
+    await prisma.pet.delete({ where: { id: agenda.petId } });
+    await prisma.tutor.delete({ where: { id: agenda.tutorId } });
+  }
+
+  await check('INT-006', 'Integrity', 'Dashboard day follows the business time zone', 'range.from/to match local midnights in BusinessSettings.timeZone', async () => {
+    const settings = await prisma.businessSettings.findUnique({ where: { id: 'default' }, select: { timeZone: true } });
+    const timeZone = settings?.timeZone ?? DEFAULT_BUSINESS_TIME_ZONE;
+    const expected = businessDayRange(timeZone, '2026-07-15');
+    const response = await api<{ businessDate: string; range: { from: string; to: string; timeZone: string } }>(
+      'GET',
+      '/reports/dashboard?date=2026-07-15',
+      { token: adminToken },
+    );
+    assertStatus(response.status, 200);
+    const range = required(response.json.data?.range, 'dashboard range');
+    assert(range.timeZone === timeZone, `timeZone ${range.timeZone} !== ${timeZone}`);
+    assert(new Date(range.from).toISOString() === expected.from.toISOString(), `from ${range.from} !== ${expected.from.toISOString()}`);
+    assert(new Date(range.to).toISOString() === expected.to.toISOString(), `to ${range.to} !== ${expected.to.toISOString()}`);
+    return `2026-07-15 in ${timeZone}: ${expected.from.toISOString()} -> ${expected.to.toISOString()}`;
+  });
+}
+
 async function runPrivacyRequestTests(): Promise<void> {
   const customer = await prisma.tutor.create({
     data: {
@@ -7651,13 +7836,15 @@ async function runPrivacyRequestTests(): Promise<void> {
   });
   entityIds.add(privacySale.id);
 
+  const privacyCashOpenedAt = new Date();
   const privacyCashSession = await prisma.cashSession.create({
     data: {
       status: CashSessionStatus.CLOSED,
       openingFloatCents: 0,
+      openedAt: privacyCashOpenedAt,
       openedById: adminUserId,
       openingNote: `${runId}-privacy-cash-opening`,
-      closedAt: new Date(),
+      closedAt: privacyCashOpenedAt,
       closedById: adminUserId,
       countedCashCents: 1500,
       differenceCents: 0,
