@@ -152,14 +152,12 @@ const settingsSchema = z.object({
     customFields: z.boolean(),
     documents: z.boolean(),
     inventory: z.boolean(),
-    payments: z.boolean(),
     quotes: z.boolean(),
     reports: z.boolean(),
     sales: z.boolean(),
   }),
   security: z.object({
     captchaRequired: z.boolean(),
-    passwordResetEnabled: z.boolean(),
     twoFactorRequired: z.boolean(),
   }),
   privacySettings: z.object({
@@ -700,11 +698,6 @@ export function SettingsPage() {
                 />
                 <ToggleField
                   disabled={!canEdit}
-                  label="Pagos"
-                  registration={register('modules.payments')}
-                />
-                <ToggleField
-                  disabled={!canEdit}
                   label="Documentos"
                   registration={register('modules.documents')}
                 />
@@ -715,7 +708,7 @@ export function SettingsPage() {
                 />
                 <ToggleField
                   disabled={!canEdit}
-                  label="Ventas"
+                  label="Ventas (incluye pagos y caja)"
                   registration={register('modules.sales')}
                 />
                 <label className="toggle-field">
@@ -1222,14 +1215,12 @@ function getSettingsFormDefaults(
       customFields: settings?.modules.customFields ?? false,
       documents: settings?.modules.documents ?? false,
       inventory: settings?.modules.inventory ?? false,
-      payments: settings?.modules.payments ?? false,
       quotes: settings?.modules.quotes ?? true,
       reports: settings?.modules.reports ?? false,
       sales: settings?.modules.sales ?? true,
     },
     security: {
       captchaRequired: false,
-      passwordResetEnabled: settings?.security.passwordResetEnabled ?? true,
       twoFactorRequired: false,
     },
     privacySettings: {

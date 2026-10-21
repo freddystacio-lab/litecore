@@ -50,12 +50,10 @@ async function main() {
       reportsModuleEnabled: false,
       salesModuleEnabled: true,
       customFieldsModuleEnabled: true,
-      paymentsModuleEnabled: false,
       documentsModuleEnabled: true,
       privacySettings: DEFAULT_PRIVACY_SETTINGS,
       twoFactorRequired: false,
       captchaRequired: false,
-      passwordResetEnabled: true,
     },
     create: {
       id: 'default',
@@ -79,12 +77,10 @@ async function main() {
       reportsModuleEnabled: false,
       salesModuleEnabled: true,
       customFieldsModuleEnabled: true,
-      paymentsModuleEnabled: false,
       documentsModuleEnabled: true,
       privacySettings: DEFAULT_PRIVACY_SETTINGS,
       twoFactorRequired: false,
       captchaRequired: false,
-      passwordResetEnabled: true,
     },
   });
 

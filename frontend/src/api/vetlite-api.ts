@@ -344,7 +344,6 @@ export type BusinessSettings = {
     inventory: boolean;
     reports: boolean;
     customFields: boolean;
-    payments: boolean;
     documents: boolean;
     quotes: boolean;
     sales: boolean;
@@ -353,7 +352,6 @@ export type BusinessSettings = {
     twoFactorRequired: boolean;
     captchaRequired: boolean;
     unsupportedConfiguredFeatures?: string[];
-    passwordResetEnabled: boolean;
   };
   privacySettings: BusinessPrivacySettings;
   createdAt: string;
@@ -388,7 +386,6 @@ export type BusinessSettingsInput = {
     inventory?: boolean;
     reports?: boolean;
     customFields?: boolean;
-    payments?: boolean;
     documents?: boolean;
     quotes?: boolean;
     sales?: boolean;
@@ -396,7 +393,6 @@ export type BusinessSettingsInput = {
   security?: {
     twoFactorRequired?: boolean;
     captchaRequired?: boolean;
-    passwordResetEnabled?: boolean;
   };
   privacySettings?: Partial<BusinessPrivacySettings>;
 };

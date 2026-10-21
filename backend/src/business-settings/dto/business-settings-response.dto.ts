@@ -197,11 +197,6 @@ class BusinessSettingsModulesDto {
   @ApiProperty({
     example: false,
   })
-  payments!: boolean;
-
-  @ApiProperty({
-    example: false,
-  })
   documents!: boolean;
 
   @ApiProperty({
@@ -230,13 +225,6 @@ class BusinessSettingsSecurityDto {
     example: [],
   })
   unsupportedConfiguredFeatures!: string[];
-
-  @ApiProperty({
-    description:
-        'Legacy preference only. It does not enable or disable password reset endpoints. Not an effective security control.',
-    example: true,
-  })
-  passwordResetEnabled!: boolean;
 }
 
 class BusinessSettingsPrivacyPurposeDto {

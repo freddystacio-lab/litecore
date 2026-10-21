@@ -217,13 +217,6 @@ class UpdateBusinessSettingsModulesDto {
   })
   @ValidateIf((_, value) => value !== undefined)
   @IsBoolean()
-  payments?: boolean;
-
-  @ApiPropertyOptional({
-    example: false,
-  })
-  @ValidateIf((_, value) => value !== undefined)
-  @IsBoolean()
   documents?: boolean;
 
   @ApiPropertyOptional({
@@ -250,14 +243,6 @@ class UpdateBusinessSettingsSecurityDto {
   @ValidateIf((_, value) => value !== undefined)
   @IsBoolean()
   captchaRequired?: boolean;
-
-  @ApiPropertyOptional({
-    example: true,
-  })
-  @ValidateIf((_, value) => value !== undefined)
-  @IsBoolean()
-  // Legacy preference retained for API compatibility; Auth does not enforce it.
-  passwordResetEnabled?: boolean;
 }
 
 class UpdateBusinessSettingsPrivacyPurposeDto {

@@ -556,7 +556,7 @@ async function runBusinessSettingsTests(): Promise<void> {
     return '400 VALIDATION_ERROR';
   });
 
-  await check('SET-005', 'Business settings', 'Disabled modules reject direct API access', '409 BUSINESS_MODULE_DISABLED for agenda aliases, custom fields, documents and sales', async () => {
+  await check('SET-005', 'Business settings', 'Disabled modules reject direct API access', '409 BUSINESS_MODULE_DISABLED for agenda aliases, custom fields, documents, sales, payments and cash', async () => {
     const disabled = await api('PATCH', '/business-settings', {
       token: adminToken,
       body: {
@@ -577,8 +577,19 @@ async function runBusinessSettingsTests(): Promise<void> {
         '/custom-fields/definitions',
         '/documents/templates',
         '/sales',
+        '/cash-sessions',
       ]) {
         const response = await api('GET', route, { token: adminToken });
+        assertError(response, 409, 'BUSINESS_MODULE_DISABLED');
+      }
+      for (const route of [
+        '/payments/00000000-0000-4000-8000-000000000000/void',
+        '/cash-movements/00000000-0000-4000-8000-000000000000/void',
+      ]) {
+        const response = await api('POST', route, {
+          token: adminToken,
+          body: { reason: 'Sales module disabled check' },
+        });
         assertError(response, 409, 'BUSINESS_MODULE_DISABLED');
       }
     } finally {
@@ -597,6 +608,24 @@ async function runBusinessSettingsTests(): Promise<void> {
     }
 
     return 'Disabled modules blocked by backend and restored for remaining tests';
+  });
+
+  await check('SET-009', 'Business settings', 'Removed payments and password reset flags are gone from the contract', 'GET omits them; PATCH with them returns 400 without partial updates', async () => {
+    const read = await api<{ modules: Record<string, boolean>; security: Record<string, unknown> }>('GET', '/business-settings', { token: adminToken });
+    assertStatus(read.status, 200);
+    assert(!('payments' in (read.json.data?.modules ?? {})), 'modules.payments must not be exposed');
+    assert(!('passwordResetEnabled' in (read.json.data?.security ?? {})), 'security.passwordResetEnabled must not be exposed');
+    const before = await prisma.businessSettings.findUniqueOrThrow({ where: { id: 'default' } });
+    for (const body of [
+      { businessName: 'Must not persist', modules: { payments: true } },
+      { businessName: 'Must not persist', security: { passwordResetEnabled: false } },
+    ]) {
+      const response = await api('PATCH', '/business-settings', { token: adminToken, body });
+      assertError(response, 400, 'VALIDATION_ERROR');
+    }
+    const after = await prisma.businessSettings.findUniqueOrThrow({ where: { id: 'default' } });
+    assert(JSON.stringify(before) === JSON.stringify(after), 'Rejected settings must not partially persist');
+    return 'Removed flags are neither exposed nor accepted';
   });
 
   await check('SET-006', 'Business settings', 'ADMIN edits privacy settings', '200 and privacy values persist', async () => {

@@ -693,12 +693,10 @@ model BusinessSettings {
   reportsModuleEnabled      Boolean  @default(false)
   salesModuleEnabled        Boolean  @default(true)
   customFieldsModuleEnabled Boolean  @default(false)
-  paymentsModuleEnabled     Boolean  @default(false)
   documentsModuleEnabled    Boolean  @default(false)
   quotesModuleEnabled       Boolean  @default(true)
   twoFactorRequired         Boolean  @default(false)
   captchaRequired           Boolean  @default(false)
-  passwordResetEnabled      Boolean  @default(true)
   privacySettings           Json     @default("{}")
   createdAt                 DateTime @default(now())
   updatedAt                 DateTime @updatedAt

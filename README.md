@@ -588,7 +588,7 @@ Esta tabla singleton guarda:
 - moneda (`currencyCode`) y zona horaria (`timeZone`).
 - configuracion visual futura: `logoUrl`, `primaryColor` y `secondaryColor`.
 - nombres visibles para tutor, mascota, cita, servicio, ficha clinica y recordatorio.
-- flags de modulos: el seed demo activa agenda, inventario, ventas, campos personalizados y documentos; reportes y pagos quedan desactivados. Cotizaciones conserva su flag con valor predeterminado activo.
+- flags de modulos: el seed demo activa agenda, inventario, ventas, campos personalizados y documentos; reportes queda desactivado. Cotizaciones conserva su flag con valor predeterminado activo. Pagos y caja dependen del modulo Ventas (no tienen flag propio desde la tarjeta 11).
 - 2FA y CAPTCHA aparecen no disponibles y no se pueden activar. La API rechaza `true` con `400 SECURITY_FEATURE_UNAVAILABLE`. Preferencias antiguas guardadas como activas se informan en `security.unsupportedConfiguredFeatures`, sin afirmar proteccion efectiva; un ADMIN puede guardarlas explicitamente como `false`. Recuperacion de clave no es configurable desde esta pantalla: el campo legacy `passwordResetEnabled` no controla los endpoints Auth y ya no se ofrece como interruptor.
 
 El seed carga la fila demo `default` con `VetLite Demo`, moneda `CLP`, zona horaria `America/Santiago`, agenda activa y campos personalizados activos. Estos flags de negocio no reemplazan los flags tecnicos de runtime como `AUTH_ENABLED`, `CAPTCHA_ENABLED` o `SWAGGER_ENABLED`.

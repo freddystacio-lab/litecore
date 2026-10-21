@@ -23,6 +23,10 @@ Cuando se referencien controles ASVS en tareas o issues, usar identificadores co
   Se retiro tambien el interruptor de recuperacion de clave: el campo legacy
   `passwordResetEnabled` no es aplicado por Auth. El flujo existente se conserva;
   no se ofrece ese campo como control efectivo.
+  Tarjeta 11 (2026-10-21): la columna `passwordResetEnabled` y la bandera
+  `paymentsModuleEnabled` se eliminaron del esquema y del contrato de API
+  (migracion `20261021180000_remove_dead_settings_flags`). Un PATCH que las envie
+  recibe 400 `VALIDATION_ERROR`. Pagos y caja quedan bajo el modulo Ventas.
   Lint/build y verificaciones aisladas con persistencia/API simuladas OK;
   regresion con DB pendiente por Docker. Ver handoff de estabilizacion 2026-10-05.
 

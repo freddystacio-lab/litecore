@@ -72,12 +72,10 @@ const businessSettingsSelect = {
   reportsModuleEnabled: true,
   salesModuleEnabled: true,
   customFieldsModuleEnabled: true,
-  paymentsModuleEnabled: true,
   documentsModuleEnabled: true,
   quotesModuleEnabled: true,
   twoFactorRequired: true,
   captchaRequired: true,
-  passwordResetEnabled: true,
   privacySettings: true,
   createdAt: true,
   updatedAt: true,
@@ -113,12 +111,10 @@ type BusinessSettingsUpdateData = Partial<
     | 'reportsModuleEnabled'
     | 'salesModuleEnabled'
     | 'customFieldsModuleEnabled'
-    | 'paymentsModuleEnabled'
     | 'documentsModuleEnabled'
     | 'quotesModuleEnabled'
     | 'twoFactorRequired'
     | 'captchaRequired'
-    | 'passwordResetEnabled'
     | 'privacySettings'
   >
 >;
@@ -162,14 +158,12 @@ export type BusinessSettingsResponse = {
     reports: boolean;
     sales: boolean;
     customFields: boolean;
-    payments: boolean;
     documents: boolean;
     quotes: boolean;
   };
   security: {
     twoFactorRequired: boolean;
     captchaRequired: boolean;
-    passwordResetEnabled: boolean;
     unsupportedConfiguredFeatures: string[];
   };
   privacySettings: BusinessPrivacySettings;
@@ -361,7 +355,6 @@ export class BusinessSettingsService {
         reports: settings.reportsModuleEnabled,
         sales: settings.salesModuleEnabled,
         customFields: settings.customFieldsModuleEnabled,
-        payments: settings.paymentsModuleEnabled,
         documents: settings.documentsModuleEnabled,
         quotes: settings.quotesModuleEnabled,
       },
@@ -372,7 +365,6 @@ export class BusinessSettingsService {
           ...(settings.twoFactorRequired ? ['twoFactorRequired'] : []),
           ...(settings.captchaRequired ? ['captchaRequired'] : []),
         ],
-        passwordResetEnabled: settings.passwordResetEnabled,
       },
       privacySettings: this.normalizePrivacySettings(settings.privacySettings),
       createdAt: settings.createdAt,
@@ -528,13 +520,6 @@ export class BusinessSettingsService {
     this.setField(
       data,
       changedFields,
-      'paymentsModuleEnabled',
-      input.modules?.payments,
-      'modules.payments',
-    );
-    this.setField(
-      data,
-      changedFields,
       'documentsModuleEnabled',
       input.modules?.documents,
       'modules.documents',
@@ -560,13 +545,6 @@ export class BusinessSettingsService {
       'captchaRequired',
       input.security?.captchaRequired,
       'security.captchaRequired',
-    );
-    this.setField(
-      data,
-      changedFields,
-      'passwordResetEnabled',
-      input.security?.passwordResetEnabled,
-      'security.passwordResetEnabled',
     );
 
     if (input.privacySettings !== undefined) {
