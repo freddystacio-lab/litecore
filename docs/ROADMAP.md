@@ -1,5 +1,7 @@
 # VetLite Roadmap
 
+Historial de hitos realizados. El plan hacia adelante (multiempresa, producción, recordatorios y negocio SaaS) está en [SAAS_ROADMAP.md](SAAS_ROADMAP.md).
+
 ## Hito 0: entorno base
 
 Estado: completado.
