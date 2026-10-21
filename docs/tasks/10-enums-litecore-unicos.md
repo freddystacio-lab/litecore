@@ -1,6 +1,6 @@
 # 10 · Enums LiteCore únicos: retirar valores legacy
 
-- Estado: en revisión (commit en la rama, sin integrar en `main`)
+- Estado: integrada en `main` por fast-forward (`8730a4a` + `fb2657a`, sin push)
 - Fase: base (secuencial)
 - Ejecutor: codex-xhigh (esquema y migración sobre datos)
 - Depende de: 03
