@@ -23,7 +23,7 @@
   - números de venta y cotización con la fecha del negocio (`13e754b`);
   - informe de QA manual R01–R12 ([handoffs/QA_MANUAL_RECORRIDO_INICIAL_2026_10_20.md](handoffs/QA_MANUAL_RECORRIDO_INICIAL_2026_10_20.md), 12/12 ejecutados, 2 con observaciones convertidas en tarjetas de la F1);
   - roadmap y tarjetas 10–18.
-- **Sin push:** `main` va por delante de `origin` (carpeta en OneDrive). No hay copia del código fuera de este computador; un repositorio privado en GitHub está pendiente de autorización.
+- **Remotos:** `origin` = GitHub privado `freddystacio-lab/litecore` (`main` subido el 2026-10-21; la landing en `freddystacio-lab/litecore-landing`). El remoto antiguo de OneDrive se llama `onedrive-backup`. La etiqueta `archive/original-master-2026-07-16` sigue solo local. Cada push requiere autorización.
 
 ## Verificación vigente
 
@@ -47,7 +47,7 @@
 ## Siguiente paso
 
 1. Tarjeta 11 (retirar banderas sin efecto); en paralelo, 14 o 17. La rama `fix/litecore-enums-canonical` ya está integrada y puede borrarse con autorización.
-2. Cuando el usuario lo autorice: crear el repositorio privado en GitHub (incluida la etiqueta `archive/*`) y decidir si se borra la copia original.
+2. Decidir si se sube la etiqueta `archive/*` (revisar antes sus secretos) y si se borra la copia original.
 
 ## Lectura recomendada
 
