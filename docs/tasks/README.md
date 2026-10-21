@@ -1,4 +1,6 @@
-# Tareas — ordenamiento del proyecto (fases 0 y 1)
+# Tareas — F0 (orden) y F1 (foco, deuda y base multi-rubro)
+
+Las fases vienen de [docs/SAAS_ROADMAP.md](../SAAS_ROADMAP.md): 01–09 son la F0 y 10–18 la F1. La columna "Fase" de la tabla indica si la tarjeta es secuencial (base) o paralelizable.
 
 Tarjetas según `worktree-handoff/references/task-card.md`. El ejecutor de cada una sigue `herdr-delegation`: `codex-xhigh` (crítico), `codex-high` (coordinador) o `free` (OpenCode con contrato cerrado).
 
@@ -12,13 +14,24 @@ Una tarjeta está lista cuando todas sus dependencias están en estado `integrad
 | 02 | [Integrar fix 2FA/CAPTCHA en main](02-integrar-fix-2fa-captcha.md) | base | codex-high | 01 | integrada (`main` = `e30fa6c`, sin push) |
 | 03 | [Confirmar documentación pendiente y estas tarjetas](03-commit-docs-pendientes.md) | base | codex-high | 02 | integrada (`76ed312`, sin push) |
 | 04 | [Cerrar ramas y worktrees piloto de Herdr](04-cerrar-pilotos-herdr.md) | base | codex-high | 03 | integrada (ramas y worktrees piloto eliminados) |
-| 05 | [Retirar la copia original en Documents\Codex](05-retirar-copia-original.md) | base | codex-high | 02 | pendiente (requiere autorización) |
+| 05 | [Retirar la copia original en DocumentsCodex](05-retirar-copia-original.md) | base | codex-high | 02 | pendiente (requiere autorización) |
 | 06 | [Crear docs/PROJECT_CONTEXT.md](06-project-context.md) | paralela | free | 03 | pendiente |
 | 07 | [Reducir README a entrada portable](07-readme-entrada-portable.md) | paralela | free | 06 | pendiente |
 | 08 | [Archivar handoffs y prompts de hitos cerrados](08-archivar-hitos.md) | paralela | free | 03 | pendiente |
 | 09 | [Actualizar AGENTS.md para WSL y stack documentado](09-agents-wsl-stack.md) | paralela | codex-high | 06 | pendiente |
+| 10 | [Enums LiteCore únicos: retirar valores legacy](10-enums-litecore-unicos.md) | base | codex-xhigh | 03 | pendiente |
+| 11 | [Retirar banderas sin efecto de Configuración](11-retirar-banderas-sin-efecto.md) | base | codex-xhigh | 10 | pendiente |
+| 12 | [Descuento real en cotizaciones y ventas](12-descuento-real.md) | base | codex-xhigh | 11 | pendiente |
+| 13 | [Fecha de la ficha clínica en la zona del negocio](13-fecha-ficha-zona-negocio.md) | base | free | 12 | pendiente |
+| 14 | [Selectores sin preselección del primer registro](14-selectores-sin-preseleccion.md) | paralela | free | 03 | pendiente |
+| 15 | [UX de caja y ventas](15-ux-caja-y-ventas.md) | paralela | free | 12 | pendiente |
+| 16 | [PDF con estado y unidad legibles](16-pdf-textos-legibles.md) | paralela | free | 12 | pendiente |
+| 17 | [Auditoría de textos de rubro escritos a mano](17-auditoria-textos-rubro.md) | paralela | free | 03 | pendiente |
+| 18 | [Spec multi-rubro: preset por organización y modelo LiteCore](18-spec-multirubro.md) | paralela (diseño) | codex-xhigh | 10, 17 | pendiente |
 
-Orden sugerido: 01 → 02 → 03 → (04, 05, 06, 08 en paralelo) → (07, 09 en paralelo).
+Orden sugerido F0: 01 → 02 → 03 → (04, 05, 06, 08 en paralelo) → (07, 09 en paralelo).
+
+Orden sugerido F1: 10 → 11 → 12 → 13 (base: comparten el esquema, las migraciones o `regression-suite.ts`). En paralelo desde el inicio: 14 y 17. Después de la 12: 15 y 16. Después de la 10 y la 17: 18. La F2 (multiempresa) no empieza hasta que la 18 esté aprobada.
 
 ## Reglas comunes
 
