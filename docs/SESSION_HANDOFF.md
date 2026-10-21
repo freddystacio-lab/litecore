@@ -1,43 +1,54 @@
 # Session handoff — LiteCore / VetLite
 
-## Instantánea — 2026-10-20 (cierre)
+## Instantánea — 2026-10-21
 
-- `main` incluye las tarjetas 01–04 de `docs/tasks/`, el fix de 2FA/CAPTCHA (`e30fa6c`) que solo existía sin commit en la copia original, y `9e2ad27` (ver abajo). Sin push: `origin` no tiene estos commits.
-- `9e2ad27`, integrado por fast-forward desde `fix/db-integrity-and-business-day`: correcciones de prioridad alta de la revisión de base de datos.
-  - Migración `20261020120000_add_money_integrity_and_agenda_guards`:
-    - Índices: `Appointment(startAt)`, `Appointment(petId, startAt)`, `Pet(tutorId)`, `ClinicalRecord(petId, createdAt)`, `Reminder(status, dueAt)`, `Reminder(petId, dueAt)`.
-    - CHECK en `Sale`, `SaleItem`, `Payment`, `CashSession` y `CashMovement`, que replican las reglas que ya aplican los servicios.
-    - `Appointment_time_range_check` y la exclusión `Appointment_pet_no_overlap` (requiere `btree_gist`): no puede haber citas activas superpuestas para la misma mascota; `CANCELLED` y `NO_SHOW` no bloquean.
-  - `appointments.service.ts` traduce la violación de esa exclusión al mismo `409 APPOINTMENT_TIME_CONFLICT` cuando dos peticiones simultáneas pasan la revisión previa.
-  - `reports.service.ts` calcula el día del panel en `BusinessSettings.timeZone` (America/Santiago) con `src/common/time/business-day.ts`; antes era el día UTC.
-  - Scripts nuevos: `npm run preflight:integrity-constraints` (solo lectura, lista las filas que bloquearían la migración) y `npm run test:business-day` (sin base de datos; `test:qa` también lo ejecuta).
-  - Regresión: pruebas `INT-001`–`INT-006`. Se corrigieron fixtures de ventas y caja que no cumplían las reglas (confirmadas sin usuario, cancelada sin motivo, totales sin subtotal, caja cerrada antes de abrir), sin cambiar los montos.
-- `13e754b`, integrado en `main` por fast-forward desde `fix/document-numbers-business-date`: los números de venta (`S-AAAAMMDD-…`) y cotización (`Q-AAAAMMDD-…`) usan la fecha del negocio (`businessDatePart` + `resolveBusinessTimeZone` en `src/common/time/business-day.ts`) en vez de la fecha UTC. Prueba de regresión `INT-007`. La fecha que usa el cierre de atenciones (`work-sessions.service.ts`, `closedAt.toISOString()`) sigue en UTC.
-- Recorrido inicial de QA manual R01–R12 ejecutado y registrado en `docs/handoffs/QA_MANUAL_RECORRIDO_INICIAL_2026_10_20.md` (12/12 ejecutados, 2 con observaciones).
-- Entorno: Docker Desktop no arrancaba porque los sockets AF_UNIX `Docker\run\dockerInference` y `docker-secrets-engine\engine.sock` quedaron inaccesibles tras un cierre abrupto. Se renombraron las carpetas a `*.stale-*` en `%LOCALAPPDATA%` (no se borró nada) y Docker volvió a arrancar. No usar "Reset to factory defaults": borra los volúmenes, incluida la base demo.
+- **Objetivo vigente:** convertir LiteCore en un SaaS **multi-rubro** (decisión D1). El plan está en [SAAS_ROADMAP.md](SAAS_ROADMAP.md): fases F0–F7 y decisiones D1–D10.
+- **Tareas:** [tasks/README.md](tasks/README.md).
+  - F0 (orden): 01–04 integradas; 05 en revisión (inventario hecho, requiere autorización); 06–09 pendientes.
+  - F1 (foco, deuda y base multi-rubro): tarjetas 10–18 escritas y listas.
+  - Orden de la F1: 10 → 11 → 12 → 13 en secuencia; 14 y 17 en paralelo desde ya; 15 y 16 después de la 12; 18 (spec multi-rubro) después de la 10 y la 17. La F2 (multiempresa) no empieza hasta aprobar la 18.
+- **Decisiones tomadas:**
+  - D1: multi-rubro sí o sí.
+  - D2: eliminar la bandera "Pagos".
+  - D8: 2FA y CAPTCHA siguen como "No disponible"; se retira `passwordResetEnabled`.
+  - D9: descuento real en cotizaciones y ventas, monto fijo, solo ADMIN, tope el subtotal.
+  - Pendientes: D3 (modelo multiempresa), D4 hosting, D5 WhatsApp/email, D6 cobro, D7 SII y D10 renombre de modelos (sale de la spec de la tarjeta 18).
+- **Trabajo del 2026-10-20/21 en `main`** (detalle en Git):
+  - fix 2FA/CAPTCHA (`e30fa6c`);
+  - restricciones de dinero, agenda y día del negocio en reportes (`9e2ad27`, migración `20261020120000_add_money_integrity_and_agenda_guards`, ya aplicada a la base demo);
+  - números de venta y cotización con la fecha del negocio (`13e754b`);
+  - informe de QA manual R01–R12 ([handoffs/QA_MANUAL_RECORRIDO_INICIAL_2026_10_20.md](handoffs/QA_MANUAL_RECORRIDO_INICIAL_2026_10_20.md), 12/12 ejecutados, 2 con observaciones convertidas en tarjetas de la F1);
+  - roadmap y tarjetas 10–18.
+- **Sin push:** `main` va por delante de `origin` (carpeta en OneDrive). No hay copia del código fuera de este computador; un repositorio privado en GitHub está pendiente de autorización.
+- **Sin commit:** las ediciones de la tarjeta 05 (su archivo y su fila en el tablero).
 
-## Verificaciones (2026-10-20)
+## Verificación vigente
 
-- `npm run preflight:integrity-constraints` sobre la base demo `vetlite` (solo lectura) → 0 violaciones en las 18 restricciones, antes y justo antes de migrar.
-- Respaldo previo de la base demo: `C:\Users\jorge\Documents\Codex\LiteCore-DB-Backups\vetlite-demo-before-integrity-20261020-214059.dump` (`pg_dump -Fc`, 34 tablas con datos; se restaura con `pg_restore`).
-- `npx prisma migrate deploy` sobre la base demo → migración aplicada; `migrate status` al día. Catálogo de PostgreSQL: 17 CHECK + 1 EXCLUDE, 6/6 índices, `btree_gist` 1.7. Datos intactos (9 ventas, 8 pagos, 13 citas).
-- `npm run test:qa` (base temporal `litecore_qa_*`, eliminada al terminar) → todas las comprobaciones OK:
-  - las 32 migraciones se aplican;
-  - lint y build de backend y frontend;
-  - `test:business-day` 6/6;
-  - regresión 224/224, incluidas `INT-001`–`INT-006`;
-  - configuración segura 7/7.
-- `prisma migrate diff --from-migrations … --to-schema-datamodel …` con base sombra temporal → migración vacía: no hay drift, y Prisma no intentará borrar la exclusión ni los CHECK.
+- Última `npm run test:qa` (base temporal, 2026-10-20 23:42 Chile):
+  - regresión 225/225, incluidas `INT-001`–`INT-007`;
+  - `test:business-day` 8/8;
+  - configuración segura 7/7;
+  - lint y build de backend y frontend.
+- Sobre `main` actual: lint, build y `test:business-day` OK. Los commits posteriores solo cambian documentación.
+- Base demo `vetlite`: migraciones al día; respaldo previo a la última migración en `C:\Users\jorge\Documents\Codex\LiteCore-DB-Backups\vetlite-demo-before-integrity-20261020-214059.dump`.
+
+## Entorno y cuidados
+
+- **Repositorio:** `~/projects/verificacion-litecore-20260909` (WSL). La copia antigua en `C:\Users\jorge\Documents\Codex\2026-05-28\hola-codex-soy-freddy-gusto-te` no se usa (tarjeta 05).
+- **Base demo:** contenedor Docker `vetlite-postgres` (puerto 5433, volumen `vetlite_vetlite-postgres-data`).
+- **Docker Desktop:** si no arranca, revisar `%LOCALAPPDATA%\Docker\log\host\com.docker.backend.exe.log`. El fallo conocido son sockets AF_UNIX rotos tras un cierre abrupto: se renombran a `*.stale-*` las carpetas `%LOCALAPPDATA%\Docker\run` y `%LOCALAPPDATA%\docker-secrets-engine`, ambas a la vez, y se abre Docker una sola vez. **Nunca usar "Reset to factory defaults"** (borra la base demo).
+- **`backend/.env`** (local, ignorado por Git): `AUTH_ENABLED=1` y los usuarios de prueba `qa-manual-20261020-admin@example.test` y `qa-manual-20261020-staff@example.test`, con sus claves solo en ese archivo. `frontend/.env` apunta a `http://localhost:3000`.
+- **Commits:** identidad `Freddy <rukai@live.cl>`, sin trailers de coautoría de IA; una rama `fix/` o `feat/` por tarjeta. Integrar en `main` y hacer push solo con autorización.
+- **Migraciones sobre la base demo:** primero el preflight de solo lectura y un respaldo con `pg_dump`.
 
 ## Siguiente paso
 
-1. Verificación de `13e754b`: `test:qa` en la rama OK (regresión 225/225, `test:business-day` 8/8, configuración segura 7/7); `INT-007` corrió a las 23:42 de Chile (02:42 UTC del día siguiente) y generó `S-20261020-…` y `Q-20261020-…`. Sobre `main` integrado: lint, build y `test:business-day` OK. Pendiente: usar también la fecha del negocio en el cierre de atenciones.
-2. Revisar las observaciones de UX del recorrido manual (ver el informe en `docs/handoffs/`) y continuar con la matriz A–D en sesiones cortas.
-3. Continuar con las tarjetas 05, 06 y 08 de `docs/tasks/README.md` (05 tiene el inventario hecho y requiere autorización para el respaldo y la nota de retiro).
+1. En una sesión nueva: empezar la F1 por la tarjeta 10, o por la 14 o la 17 si se prefiere bajo riesgo.
+2. Cuando el usuario lo autorice: completar la tarjeta 05 y crear el repositorio privado en GitHub.
 
 ## Lectura recomendada
 
-`README.md` → `AGENTS.md` → `docs/tasks/README.md` → `docs/MVP_FINAL_SCOPE_AND_BACKLOG.md` → `docs/ARCHITECTURE.md` → este handoff. Para coordinación especializada, seguir `docs/CHAT_HANDOFF.md` y validar rama/SHA antes de aceptar un handoff.
+`AGENTS.md` → este handoff → `docs/SAAS_ROADMAP.md` → `docs/tasks/README.md` → la tarjeta a ejecutar. Contexto adicional: `README.md`, `docs/MVP_FINAL_SCOPE_AND_BACKLOG.md`, `docs/ARCHITECTURE.md`.
 
 ## Al cerrar la próxima sesión
 
