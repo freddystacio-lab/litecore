@@ -12,7 +12,7 @@
 El mismo código corre en desarrollo local y en la demo pública (Render + Neon + Cloudflare Pages) cambiando solo variables de entorno, con valores seguros por defecto en la demo.
 
 ## Alcance
-- `.node-version` en la raíz del repositorio (Node 22, el que hoy usa el proyecto), requerido por la regla global y por Render.
+- `.node-version` ya existe en la raíz (Node 22, alineado con `@types/node` y la landing; `test:qa` verde con Node 22.23.4 el 2026-10-21). Confirmar que Render lo respeta.
 - Backend:
   - conexión a Neon: `DATABASE_URL` con pooling para la app y una URL directa para migraciones (`directUrl` en el `datasource` de Prisma), documentadas en `.env.example`;
   - la demo corre con `APP_ENV=production`, `AUTH_ENABLED=1`, `RATE_LIMIT_ENABLED=1`, `SWAGGER_ENABLED=0` y `JWT_SECRET` obligatorio; añadir un indicador `DEMO_MODE=1` que la API exponga en `/health` o en la configuración pública;

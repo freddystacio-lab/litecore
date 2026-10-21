@@ -37,3 +37,6 @@ Thumbs.db
 /demo-processes.json
 /flow-results.json
 /network-verification.json
+
+# agent temporary files
+.tmp/
