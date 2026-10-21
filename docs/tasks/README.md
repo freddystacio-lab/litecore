@@ -14,7 +14,7 @@ Una tarjeta está lista cuando todas sus dependencias están en estado `integrad
 | 02 | [Integrar fix 2FA/CAPTCHA en main](02-integrar-fix-2fa-captcha.md) | base | codex-high | 01 | integrada (`main` = `e30fa6c`, sin push) |
 | 03 | [Confirmar documentación pendiente y estas tarjetas](03-commit-docs-pendientes.md) | base | codex-high | 02 | integrada (`76ed312`, sin push) |
 | 04 | [Cerrar ramas y worktrees piloto de Herdr](04-cerrar-pilotos-herdr.md) | base | codex-high | 03 | integrada (ramas y worktrees piloto eliminados) |
-| 05 | [Retirar la copia original en DocumentsCodex](05-retirar-copia-original.md) | base | codex-high | 02 | pendiente (requiere autorización) |
+| 05 | [Retirar la copia original en Documents\Codex](05-retirar-copia-original.md) | base | codex-high | 02 | pendiente (requiere autorización) |
 | 06 | [Crear docs/PROJECT_CONTEXT.md](06-project-context.md) | paralela | free | 03 | pendiente |
 | 07 | [Reducir README a entrada portable](07-readme-entrada-portable.md) | paralela | free | 06 | pendiente |
 | 08 | [Archivar handoffs y prompts de hitos cerrados](08-archivar-hitos.md) | paralela | free | 03 | pendiente |
