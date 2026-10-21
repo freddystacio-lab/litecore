@@ -12,7 +12,8 @@
   - `reports.service.ts` calcula el día del panel en `BusinessSettings.timeZone` (America/Santiago) con `src/common/time/business-day.ts`; antes era el día UTC.
   - Scripts nuevos: `npm run preflight:integrity-constraints` (solo lectura, lista las filas que bloquearían la migración) y `npm run test:business-day` (sin base de datos; `test:qa` también lo ejecuta).
   - Regresión: pruebas `INT-001`–`INT-006`. Se corrigieron fixtures de ventas y caja que no cumplían las reglas (confirmadas sin usuario, cancelada sin motivo, totales sin subtotal, caja cerrada antes de abrir), sin cambiar los montos.
-- Las fechas de los números de venta y cotización (`datePart`) y de cierre de atenciones siguen en UTC: queda pendiente usar la zona del negocio también ahí.
+- Rama `fix/document-numbers-business-date` (sin integrar): los números de venta (`S-AAAAMMDD-…`) y cotización (`Q-AAAAMMDD-…`) usan la fecha del negocio (`businessDatePart` + `resolveBusinessTimeZone` en `src/common/time/business-day.ts`) en vez de la fecha UTC. Prueba de regresión `INT-007`. La fecha que usa el cierre de atenciones (`work-sessions.service.ts`, `closedAt.toISOString()`) sigue en UTC.
+- Recorrido inicial de QA manual R01–R12 ejecutado y registrado en `docs/handoffs/QA_MANUAL_RECORRIDO_INICIAL_2026_10_20.md` (12/12 ejecutados, 2 con observaciones).
 - Entorno: Docker Desktop no arrancaba porque los sockets AF_UNIX `Docker\run\dockerInference` y `docker-secrets-engine\engine.sock` quedaron inaccesibles tras un cierre abrupto. Se renombraron las carpetas a `*.stale-*` en `%LOCALAPPDATA%` (no se borró nada) y Docker volvió a arrancar. No usar "Reset to factory defaults": borra los volúmenes, incluida la base demo.
 
 ## Verificaciones (2026-10-20)
@@ -30,9 +31,9 @@
 
 ## Siguiente paso
 
-1. Recorrido manual de `docs/QA_MANUAL_ESTABILIZACION.md` sobre la base demo ya migrada.
-2. Continuar con las tarjetas 05, 06 y 08 de `docs/tasks/README.md` (05 tiene el inventario hecho y requiere autorización para el respaldo y la nota de retiro).
-3. Usar la zona del negocio también en los números de venta/cotización y en la fecha de cierre de atenciones.
+1. Revisar e integrar `fix/document-numbers-business-date` (requiere autorización). Verificación en la rama: `test:qa` OK (regresión 225/225, `test:business-day` 8/8, configuración segura 7/7). `INT-007` corrió a las 23:42 de Chile (02:42 UTC del día siguiente) y generó `S-20261020-…` y `Q-20261020-…`.
+2. Revisar las observaciones de UX del recorrido manual (ver el informe en `docs/handoffs/`) y continuar con la matriz A–D en sesiones cortas.
+3. Continuar con las tarjetas 05, 06 y 08 de `docs/tasks/README.md` (05 tiene el inventario hecho y requiere autorización para el respaldo y la nota de retiro).
 
 ## Lectura recomendada
 

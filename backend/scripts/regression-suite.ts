@@ -41,7 +41,9 @@ import {
 } from '../src/auth/permissions';
 import {
   DEFAULT_BUSINESS_TIME_ZONE,
+  businessDatePart,
   businessDayRange,
+  resolveBusinessTimeZone,
 } from '../src/common/time/business-day';
 import { NotificationRulesService } from '../src/notifications/notification-rules.service';
 import { isConstraintViolation } from '../src/prisma/constraint-violation';
@@ -7712,6 +7714,38 @@ async function runIntegrityConstraintTests(): Promise<void> {
     assert(new Date(range.from).toISOString() === expected.from.toISOString(), `from ${range.from} !== ${expected.from.toISOString()}`);
     assert(new Date(range.to).toISOString() === expected.to.toISOString(), `to ${range.to} !== ${expected.to.toISOString()}`);
     return `2026-07-15 in ${timeZone}: ${expected.from.toISOString()} -> ${expected.to.toISOString()}`;
+  });
+
+  await check('INT-007', 'Integrity', 'Sale and quote numbers carry the business date', 'S-/Q- date part equals the BusinessSettings.timeZone date', async () => {
+    const settings = await prisma.businessSettings.findUnique({ where: { id: 'default' }, select: { timeZone: true } });
+    const timeZone = resolveBusinessTimeZone(settings?.timeZone);
+    // Accept the business date just before or just after each request so the
+    // check stays deterministic if it runs across local midnight.
+    const expectDatePart = async (prefix: 'S' | 'Q', create: () => Promise<{ status: number; json: ApiResponse<{ id: string; number: string }> }>) => {
+      const before = businessDatePart(new Date(), timeZone);
+      const response = await create();
+      const after = businessDatePart(new Date(), timeZone);
+      assertStatus(response.status, 201);
+      const id = required(response.json.data?.id, `${prefix} id`);
+      entityIds.add(id);
+      const number = required(response.json.data?.number, `${prefix} number`);
+      const datePart = number.split('-')[1];
+      assert(number.startsWith(`${prefix}-`) && (datePart === before || datePart === after), `${number} should use ${before} (${timeZone})`);
+      return number;
+    };
+    const sale = await expectDatePart('S', () =>
+      api<{ id: string; number: string }>('POST', '/sales', {
+        token: adminToken,
+        body: { status: 'DRAFT', items: [{ itemType: 'MANUAL', description: `${runId} numero venta`, quantity: 1, unitPriceCents: 1000 }] },
+      }),
+    );
+    const quote = await expectDatePart('Q', () =>
+      api<{ id: string; number: string }>('POST', '/quotes', {
+        token: adminToken,
+        body: { customerName: `${runId} Cliente numero`, items: [{ itemType: 'MANUAL', description: `${runId} numero cotizacion`, quantity: 1, unitPriceCents: 1000 }] },
+      }),
+    );
+    return `${sale} and ${quote} use the ${timeZone} business date`;
   });
 }
 

@@ -18,10 +18,9 @@ import {
   WorkSessionStatus,
 } from '@prisma/client';
 import {
-  DEFAULT_BUSINESS_TIME_ZONE,
   businessDayRange,
   isCalendarDate,
-  isValidTimeZone,
+  resolveBusinessTimeZone,
 } from '../common/time/business-day';
 import { PrismaService } from '../prisma/prisma.service';
 import { SystemEventContext } from '../system-events/system-events.types';
@@ -143,12 +142,7 @@ export class ReportsService {
       where: { id: 'default' },
       select: { timeZone: true },
     });
-    const timeZone =
-      settings?.timeZone && isValidTimeZone(settings.timeZone)
-        ? settings.timeZone
-        : DEFAULT_BUSINESS_TIME_ZONE;
-
-    return businessDayRange(timeZone, date);
+    return businessDayRange(resolveBusinessTimeZone(settings?.timeZone), date);
   }
 
   private async getCash(actor: ReportsActor) {

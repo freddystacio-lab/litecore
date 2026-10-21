@@ -20,6 +20,10 @@ import {
 } from '@prisma/client';
 import { ActivityLogsService } from '../activity-logs/activity-logs.service';
 import {
+  businessDatePart,
+  resolveBusinessTimeZone,
+} from '../common/time/business-day';
+import {
   AttachmentResponse,
   AttachmentsService,
 } from '../attachments/attachments.service';
@@ -1312,7 +1316,16 @@ export class QuotesService {
   }
 
   private async generateQuoteNumber(): Promise<string> {
-    const datePart = new Date().toISOString().slice(0, 10).replace(/-/g, '');
+    // Business date (BusinessSettings.timeZone), matching the issue date shown
+    // in the quote PDF instead of the UTC day.
+    const settings = await this.prisma.businessSettings.findUnique({
+      where: { id: 'default' },
+      select: { timeZone: true },
+    });
+    const datePart = businessDatePart(
+      new Date(),
+      resolveBusinessTimeZone(settings?.timeZone),
+    );
 
     for (let attempt = 0; attempt < 5; attempt += 1) {
       const suffix = Math.random().toString(36).slice(2, 8).toUpperCase();

@@ -23,6 +23,10 @@ import {
   WorkSessionStatus,
 } from '@prisma/client';
 import { ActivityLogsService } from '../activity-logs/activity-logs.service';
+import {
+  businessDatePart,
+  resolveBusinessTimeZone,
+} from '../common/time/business-day';
 import { PrismaService } from '../prisma/prisma.service';
 import { SystemEventsService } from '../system-events/system-events.service';
 import { SystemEventContext } from '../system-events/system-events.types';
@@ -1427,7 +1431,16 @@ export class SalesService {
   private async generateSaleNumber(
     transaction: Prisma.TransactionClient,
   ): Promise<string> {
-    const datePart = new Date().toISOString().slice(0, 10).replace(/-/g, '');
+    // The date in the number is the business date (BusinessSettings.timeZone),
+    // so an evening sale in Chile is not numbered with the next UTC day.
+    const settings = await transaction.businessSettings.findUnique({
+      where: { id: 'default' },
+      select: { timeZone: true },
+    });
+    const datePart = businessDatePart(
+      new Date(),
+      resolveBusinessTimeZone(settings?.timeZone),
+    );
 
     for (let attempt = 0; attempt < 5; attempt += 1) {
       const suffix = Math.random().toString(36).slice(2, 8).toUpperCase();

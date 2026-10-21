@@ -22,6 +22,18 @@ export function isValidTimeZone(timeZone: string): boolean {
   }
 }
 
+/** BusinessSettings.timeZone when it is a valid IANA zone; otherwise the default. */
+export function resolveBusinessTimeZone(timeZone?: string | null): string {
+  return timeZone && isValidTimeZone(timeZone)
+    ? timeZone
+    : DEFAULT_BUSINESS_TIME_ZONE;
+}
+
+/** Business date of `instant` as YYYYMMDD, used inside document numbers. */
+export function businessDatePart(instant: Date, timeZone: string): string {
+  return businessDateOf(instant, timeZone).replace(/-/g, '');
+}
+
 /** Calendar date (YYYY-MM-DD) of `instant` as seen in `timeZone`. */
 export function businessDateOf(instant: Date, timeZone: string): string {
   // en-CA formats dates as YYYY-MM-DD.
