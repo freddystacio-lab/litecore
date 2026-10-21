@@ -30,7 +30,12 @@ import {
 import { PrismaService } from '../prisma/prisma.service';
 import { SystemEventsService } from '../system-events/system-events.service';
 import { SystemEventContext } from '../system-events/system-events.types';
-import { CreateSaleDto, CreateSaleItemDto, SaleReasonDto } from './dto/create-sale.dto';
+import {
+  CreateSaleDto,
+  CreateSaleItemDto,
+  SaleReasonDto,
+  UpdateSaleDiscountDto,
+} from './dto/create-sale.dto';
 import { ListSalesQueryDto } from './dto/list-sales-query.dto';
 
 const saleSummarySelect = {
@@ -134,6 +139,7 @@ const quoteForSaleSelect = {
   id: true,
   number: true,
   status: true,
+  discountCents: true,
   tutorId: true,
   petId: true,
   workSessionId: true,
@@ -323,6 +329,7 @@ export class SalesService {
 
   async createDirect(input: CreateSaleDto, context?: SaleOperationContext) {
     const actor = this.requireActor(context);
+    this.assertDiscountChangeAllowed(actor, input.discountCents, 0);
     const [source, items, currencyCode] = await Promise.all([
       this.resolveDirectSource(input, actor),
       this.prepareDirectItems(input.items ?? []),
@@ -337,6 +344,7 @@ export class SalesService {
         quoteId: null,
         workSessionId: null,
         notes: input.notes ?? null,
+        discountCents: input.discountCents ?? 0,
       },
       source,
       items,
@@ -359,6 +367,7 @@ export class SalesService {
         quoteId: quote.id,
         workSessionId: quote.workSessionId,
         notes: null,
+        discountCents: quote.discountCents,
       },
       {
         tutorId: quote.tutorId,
@@ -395,6 +404,7 @@ export class SalesService {
         quoteId: null,
         workSessionId: workSession.id,
         notes: null,
+        discountCents: 0,
       },
       {
         tutorId: workSession.tutorId,
@@ -410,6 +420,92 @@ export class SalesService {
       actor,
       context,
     );
+  }
+
+  async updateDiscount(
+    id: string,
+    input: UpdateSaleDiscountDto,
+    context?: SaleOperationContext,
+  ) {
+    const actor = this.requireActor(context);
+    let previousDiscountCents = 0;
+
+    const sale = await this.prisma.$transaction(async (transaction) => {
+      await this.lockSale(id, transaction);
+      const currentSale = await transaction.sale.findUnique({
+        where: { id },
+        select: saleDetailSelect,
+      });
+
+      if (!currentSale) {
+        throw new NotFoundException({
+          code: 'SALE_NOT_FOUND',
+          message: 'Sale not found.',
+        });
+      }
+
+      this.ensureSaleAccessible(currentSale, actor);
+      this.assertDiscountChangeAllowed(
+        actor,
+        input.discountCents,
+        currentSale.discountCents,
+      );
+
+      if (
+        currentSale.status !== SaleStatus.DRAFT &&
+        currentSale.status !== SaleStatus.PENDING
+      ) {
+        throw new ConflictException({
+          code: 'SALE_NOT_EDITABLE',
+          message: 'Only DRAFT or PENDING sales can change their discount.',
+          details: { saleId: currentSale.id, status: currentSale.status },
+        });
+      }
+
+      const totals = this.calculateTotals(
+        currentSale.subtotalCents,
+        input.discountCents,
+      );
+      const paidCents = currentSale.payments
+        .filter((payment) => payment.voidedAt === null)
+        .reduce((sum, payment) => sum + payment.amountCents, 0);
+
+      if (totals.totalCents < paidCents) {
+        throw new ConflictException({
+          code: 'SALE_DISCOUNT_BELOW_PAID',
+          message: 'Discount would leave the sale total below its active payments.',
+          details: { totalCents: totals.totalCents, paidCents },
+        });
+      }
+
+      previousDiscountCents = currentSale.discountCents;
+      await transaction.sale.update({
+        where: { id: currentSale.id },
+        data: {
+          discountCents: totals.discountCents,
+          totalCents: totals.totalCents,
+        },
+        select: { id: true },
+      });
+
+      return transaction.sale.findUniqueOrThrow({
+        where: { id: currentSale.id },
+        select: saleDetailSelect,
+      });
+    });
+
+    await this.recordSaleMutation(
+      'sale.discount_updated',
+      'Sale discount updated.',
+      'Se actualizo el descuento de la venta.',
+      sale,
+      actor,
+      context,
+      undefined,
+      previousDiscountCents,
+    );
+
+    return this.toDetailResponse(sale);
   }
 
   async confirm(id: string, context?: SaleOperationContext) {
@@ -733,6 +829,7 @@ export class SalesService {
       quoteId: string | null;
       workSessionId: string | null;
       notes: string | null;
+      discountCents: number;
     },
     snapshots: SaleSourceSnapshot,
     items: PreparedSaleItem[],
@@ -748,7 +845,10 @@ export class SalesService {
       });
     }
 
-    const totals = this.calculateTotals(items);
+    const totals = this.calculateTotals(
+      this.sumLineTotals(items),
+      source.discountCents,
+    );
     const sale = await this.prisma.$transaction(async (transaction) => {
       const created = await transaction.sale.create({
         data: {
@@ -1296,16 +1396,44 @@ export class SalesService {
     };
   }
 
-  private calculateTotals(items: PreparedSaleItem[]) {
-    const subtotalCents = items.reduce(
-      (sum, item) => sum + item.lineTotalCents,
-      0,
-    );
+  private sumLineTotals(items: PreparedSaleItem[]): number {
+    return items.reduce((sum, item) => sum + item.lineTotalCents, 0);
+  }
+
+  // D9: fixed discount capped at the subtotal, so the total is never negative
+  // (mirrors Sale_total_consistency_check).
+  private calculateTotals(subtotalCents: number, discountCents: number) {
+    if (discountCents > subtotalCents) {
+      throw new BadRequestException({
+        code: 'SALE_DISCOUNT_EXCEEDS_SUBTOTAL',
+        message: 'Sale discount cannot exceed the subtotal.',
+        details: { subtotalCents, discountCents },
+      });
+    }
+
     return {
       subtotalCents,
-      discountCents: 0,
-      totalCents: subtotalCents,
+      discountCents,
+      totalCents: subtotalCents - discountCents,
     };
+  }
+
+  // Only ADMIN applies or changes a discount; STAFF may resend the current value.
+  private assertDiscountChangeAllowed(
+    actor: AuthenticatedActor,
+    requestedDiscountCents: number | undefined,
+    currentDiscountCents: number,
+  ): void {
+    if (
+      actor.role !== UserRole.ADMIN &&
+      requestedDiscountCents !== undefined &&
+      requestedDiscountCents !== currentDiscountCents
+    ) {
+      throw new ForbiddenException({
+        code: 'SALE_DISCOUNT_ADMIN_ONLY',
+        message: 'Only ADMIN can apply or change a sale discount.',
+      });
+    }
   }
 
   private toSaleItemCreateInput(
@@ -1466,15 +1594,22 @@ export class SalesService {
       | 'sale.created'
       | 'sale.confirmed'
       | 'sale.cancelled'
-      | 'sale.voided',
+      | 'sale.voided'
+      | 'sale.discount_updated',
     message: string,
     title: string,
     sale: SaleDetailRecord,
     actor: AuthenticatedActor,
     context?: SaleOperationContext,
     previousStatus?: SaleStatus,
+    previousDiscountCents?: number,
   ): Promise<void> {
-    const metadata = this.buildSafeMetadata(sale, previousStatus);
+    const metadata = {
+      ...this.buildSafeMetadata(sale, previousStatus),
+      ...(previousDiscountCents !== undefined
+        ? { previousDiscountCents, newDiscountCents: sale.discountCents }
+        : {}),
+    };
 
     await this.systemEvents.recordAudit({
       action,
@@ -1567,6 +1702,7 @@ export class SalesService {
         (item) => item.itemType === SaleItemType.MANUAL,
       ).length,
       subtotalCents: sale.subtotalCents,
+      discountCents: sale.discountCents,
       totalCents: sale.totalCents,
       hasTutor: Boolean(sale.tutorId),
       hasPet: Boolean(sale.petId),

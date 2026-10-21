@@ -5,6 +5,7 @@ import {
   HttpCode,
   HttpStatus,
   Param,
+  Patch,
   Post,
   Query,
   Req,
@@ -32,7 +33,11 @@ import {
 import { CreatePaymentDto } from '../payments/dto/create-payment.dto';
 import { PaymentResponseDto } from '../payments/dto/payment-response.dto';
 import { PaymentsService } from '../payments/payments.service';
-import { CreateSaleDto, SaleReasonDto } from './dto/create-sale.dto';
+import {
+  CreateSaleDto,
+  SaleReasonDto,
+  UpdateSaleDiscountDto,
+} from './dto/create-sale.dto';
 import { ListSalesQueryDto } from './dto/list-sales-query.dto';
 import {
   SaleIdParamDto,
@@ -206,6 +211,34 @@ export class SalesController {
     @Req() request: RequestWithContext,
   ) {
     return this.paymentsService.createForSale(
+      params.id,
+      input,
+      this.toOperationContext(request),
+    );
+  }
+
+  @Patch(':id/discount')
+  @Roles(UserRole.ADMIN)
+  @ApiOperation({
+    summary: 'Change the discount of a sale',
+    description:
+      'ADMIN-only. Fixed discount for DRAFT or PENDING sales; recalculates totalCents = subtotalCents - discountCents.',
+  })
+  @ApiParam({ name: 'id', description: 'Sale id.' })
+  @ApiOkResponse({ type: SaleDetailResponseDto })
+  @ApiBadRequestResponse({
+    description: 'VALIDATION_ERROR or SALE_DISCOUNT_EXCEEDS_SUBTOTAL.',
+  })
+  @ApiForbiddenResponse({ description: 'AUTH_ROLE_DENIED for STAFF.' })
+  @ApiConflictResponse({
+    description: 'SALE_NOT_EDITABLE or SALE_DISCOUNT_BELOW_PAID.',
+  })
+  updateDiscount(
+    @Param() params: SaleIdParamDto,
+    @Body() input: UpdateSaleDiscountDto,
+    @Req() request: RequestWithContext,
+  ) {
+    return this.salesService.updateDiscount(
       params.id,
       input,
       this.toOperationContext(request),

@@ -1,6 +1,6 @@
 # 11 · Retirar banderas sin efecto de Configuración
 
-- Estado: lista para integrar (rama sin integrar en `main`; base demo sin migrar)
+- Estado: integrada (`b57b4f1`, fast-forward en `main`, sin push; base demo migrada el 2026-10-21 con respaldo `vetlite-demo-before-card11-20261021-201201.dump`, sin drift)
 - Fase: base (secuencial)
 - Ejecutor: codex-xhigh (esquema y contrato de API)
 - Depende de: 10
@@ -26,7 +26,7 @@ Configuración solo muestra opciones que tienen efecto. Pagos y caja quedan expl
 ## Criterios de aceptación
 - [x] La API de configuración ya no expone ni acepta `modules.payments` ni `security.passwordResetEnabled`; un PATCH que los envíe recibe 400 (`forbidNonWhitelisted`), documentado como cambio de contrato.
 - [x] Desactivar Ventas sigue bloqueando ventas, pagos y caja (prueba existente o nueva).
-- [ ] Respaldo previo de la base demo y `prisma migrate diff` sin drift. (Pendiente: se hace al aplicar la migración a la base demo, con autorización.)
+- [x] Respaldo previo de la base demo y `prisma migrate diff` sin drift.
 - [x] `npm run test:qa` en verde.
 
 ## Pruebas requeridas

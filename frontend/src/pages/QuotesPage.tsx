@@ -112,6 +112,7 @@ type QuoteFormState = {
   customerEmail: string;
   customerName: string;
   customerPhone: string;
+  discount: string;
   notes: string;
   petId: string;
   subjectName: string;
@@ -514,6 +515,7 @@ export function QuotesPage() {
           onClose={dialog.close}
         >
           <QuoteForm
+            canEditDiscount={auth.session?.user.role === 'ADMIN'}
             error={saveMutation.error}
             initialQuote={dialogState.mode === 'edit' ? dialogState.quote : undefined}
             isSaving={saveMutation.isPending}
@@ -704,8 +706,12 @@ function QuoteDetailView({
         <div className="quote-total-box">
           <span>Subtotal</span>
           <strong>{formatMoney(quote.subtotalCents, currencyCode)}</strong>
-          <span>Descuento MVP</span>
-          <strong>{formatMoney(quote.discountCents, currencyCode)}</strong>
+          {quote.discountCents > 0 ? (
+            <>
+              <span>Descuento</span>
+              <strong>{formatMoney(-quote.discountCents, currencyCode)}</strong>
+            </>
+          ) : null}
           <span>Total</span>
           <strong>{formatMoney(quote.totalCents, currencyCode)}</strong>
         </div>
@@ -885,6 +891,7 @@ function QuoteDetailView({
 }
 
 function QuoteForm({
+  canEditDiscount,
   error,
   initialQuote,
   isSaving,
@@ -898,6 +905,7 @@ function QuoteForm({
   tutors,
   workSessions,
 }: {
+  canEditDiscount: boolean;
   error: unknown;
   initialQuote?: QuoteDetail;
   isSaving: boolean;
@@ -937,6 +945,7 @@ function QuoteForm({
     (sum, item) => sum + previewLineTotal(item, services, products),
     0,
   );
+  const discountPreviewCents = parseDiscountCents(form.discount) ?? 0;
 
   useEffect(() => {
     setForm(getQuoteFormDefaults(initialQuote));
@@ -958,10 +967,23 @@ function QuoteForm({
       return;
     }
 
+    const discountCents = parseDiscountCents(form.discount);
+    if (canEditDiscount && discountCents === null) {
+      setFormError('El descuento debe ser un monto igual o mayor que cero.');
+      return;
+    }
+
+    if (canEditDiscount && (discountCents ?? 0) > totalPreview) {
+      setFormError('El descuento no puede superar el subtotal.');
+      return;
+    }
+
     onSubmit({
       customerEmail: toNullableString(form.customerEmail),
       customerName: toNullableString(form.customerName),
       customerPhone: toNullableString(form.customerPhone),
+      // Only ADMIN sends a discount; STAFF keeps the stored value.
+      discountCents: canEditDiscount ? (discountCents ?? 0) : undefined,
       items: parsedItems,
       notes: toNullableString(form.notes),
       petId: form.petId || undefined,
@@ -1137,6 +1159,38 @@ function QuoteForm({
             <Plus size={17} aria-hidden="true" />
             Agregar producto
           </button>
+        </div>
+      </section>
+
+      <section className="quote-form-totals">
+        <div className="field">
+          <label htmlFor="quote-discount">Descuento (monto fijo)</label>
+          <input
+            id="quote-discount"
+            inputMode="decimal"
+            min="0"
+            step="0.01"
+            type="number"
+            disabled={!canEditDiscount}
+            aria-describedby="quote-discount-hint"
+            value={form.discount}
+            onChange={(event) =>
+              setForm((current) => ({ ...current, discount: event.target.value }))
+            }
+          />
+          <small id="quote-discount-hint">
+            {canEditDiscount
+              ? 'No puede superar el subtotal.'
+              : 'Solo un administrador puede aplicar o cambiar el descuento.'}
+          </small>
+        </div>
+        <div className="quote-total-box">
+          <span>Subtotal</span>
+          <strong>{formatMoney(totalPreview, 'CLP')}</strong>
+          <span>Descuento</span>
+          <strong>{formatMoney(-discountPreviewCents, 'CLP')}</strong>
+          <span>Total</span>
+          <strong>{formatMoney(totalPreview - discountPreviewCents, 'CLP')}</strong>
         </div>
       </section>
 
@@ -1416,11 +1470,27 @@ function InfoTile({ label, value }: { label: string; value: string }) {
   );
 }
 
+// Fixed discount typed in currency units; null when it is not a valid amount.
+function parseDiscountCents(value: string): number | null {
+  const trimmed = value.trim();
+  if (trimmed === '') {
+    return 0;
+  }
+
+  const amount = Number(trimmed.replace(',', '.'));
+  if (!Number.isFinite(amount) || amount < 0) {
+    return null;
+  }
+
+  return Math.round(amount * 100);
+}
+
 function getQuoteFormDefaults(quote?: QuoteDetail): QuoteFormState {
   return {
     customerEmail: quote?.customerEmailSnapshot ?? '',
     customerName: quote?.customerNameSnapshot ?? '',
     customerPhone: quote?.customerPhoneSnapshot ?? '',
+    discount: quote?.discountCents ? String(quote.discountCents / 100) : '0',
     notes: quote?.notes ?? '',
     petId: quote?.petId ?? '',
     subjectName: quote?.subjectNameSnapshot ?? '',

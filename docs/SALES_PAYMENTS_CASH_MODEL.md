@@ -935,7 +935,7 @@ servicios profesionales, permite venta de servicios/manuales sin inventario.
 - Devoluciones parciales complejas.
 - Multi-caja/multi-sucursal avanzado.
 - Reservas de stock.
-- Descuentos con aprobacion fina.
+- Descuentos con aprobacion fina. (Desde la tarjeta 12 existe el descuento fijo por venta: solo ADMIN, en DRAFT o PENDING, con tope en el subtotal y sin dejar el total bajo lo pagado; `PATCH /sales/:id/discount`.)
 - Costeo, margen contable, FIFO o promedio ponderado.
 - Cuentas corrientes completas con intereses o vencimientos legales.
 

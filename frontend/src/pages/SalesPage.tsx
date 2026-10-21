@@ -12,6 +12,7 @@ import {
   RotateCcw,
   Search,
   ShoppingCart,
+  Tag,
   XCircle,
 } from 'lucide-react';
 import {
@@ -35,6 +36,7 @@ import {
   listServices,
   listTutors,
   voidPayment,
+  updateSaleDiscount,
   voidSale,
   type Payment,
   type PaymentInput,
@@ -128,6 +130,7 @@ type SaleLineDraft = {
 type SaleFormState = {
   customerName: string;
   customerPhone: string;
+  discount: string;
   notes: string;
   petId: string;
   status: Extract<SaleStatus, 'DRAFT' | 'PENDING'>;
@@ -163,6 +166,7 @@ export function SalesPage() {
   const reasonDialog = useDialogPresence<ReasonDialogState>();
   const paymentDialog = useDialogPresence<PaymentDialogState>();
   const voidPaymentDialog = useDialogPresence<VoidPaymentDialogState>();
+  const discountDialog = useDialogPresence<{ sale: SaleDetail }>();
 
   const salesQuery = useQuery({
     enabled: Boolean(token),
@@ -235,6 +239,16 @@ export function SalesPage() {
     mutationFn: (input: SaleInput) => createSale(token!, input),
     onSuccess: async (sale) => {
       createDialog.close();
+      setSelectedId(sale.id);
+      await invalidateSales(queryClient, sale.id);
+    },
+  });
+
+  const discountMutation = useMutation({
+    mutationFn: (input: { discountCents: number; sale: SaleDetail }) =>
+      updateSaleDiscount(token!, input.sale.id, input.discountCents),
+    onSuccess: async (sale) => {
+      discountDialog.close();
       setSelectedId(sale.id);
       await invalidateSales(queryClient, sale.id);
     },
@@ -511,6 +525,10 @@ export function SalesPage() {
                     cancelMutation.reset();
                     reasonDialog.open({ mode: 'cancel', sale: selectedSale });
                   }}
+                  onChangeDiscount={() => {
+                    discountMutation.reset();
+                    discountDialog.open({ sale: selectedSale });
+                  }}
                   onConfirm={() => confirmMutation.mutate(selectedSale)}
                   onRegisterPayment={() => {
                     createPaymentMutation.reset();
@@ -544,6 +562,7 @@ export function SalesPage() {
           onClose={createDialog.close}
         >
           <SaleForm
+            canEditDiscount={isAdmin}
             currencyCode={currencyCode}
             error={createMutation.error}
             isSaving={createMutation.isPending}
@@ -619,6 +638,29 @@ export function SalesPage() {
               createPaymentMutation.mutate({
                 payment,
                 sale: paymentDialog.value!.sale,
+              })
+            }
+          />
+        </ResourceDialog>
+      ) : null}
+
+      {discountDialog.value ? (
+        <ResourceDialog
+          title={`Descuento ${discountDialog.value.sale.number}`}
+          subtitle="Monto fijo. Solo ADMIN, en ventas en borrador o pendientes."
+          isClosing={discountDialog.isClosing}
+          onClose={discountDialog.close}
+        >
+          <SaleDiscountForm
+            currencyCode={currencyCode}
+            error={discountMutation.error}
+            isSaving={discountMutation.isPending}
+            sale={discountDialog.value.sale}
+            onCancel={discountDialog.close}
+            onSubmit={(discountCents) =>
+              discountMutation.mutate({
+                discountCents,
+                sale: discountDialog.value!.sale,
               })
             }
           />
@@ -746,6 +788,7 @@ function SaleDetailView({
   isAdmin,
   isMutating,
   onCancel,
+  onChangeDiscount,
   onConfirm,
   onRegisterPayment,
   onRetryPayments,
@@ -761,6 +804,7 @@ function SaleDetailView({
   isAdmin: boolean;
   isMutating: boolean;
   onCancel: () => void;
+  onChangeDiscount: () => void;
   onConfirm: () => void;
   onRegisterPayment: () => void;
   onRetryPayments: () => void;
@@ -773,6 +817,7 @@ function SaleDetailView({
 }) {
   const canConfirm = sale.status === 'DRAFT' || sale.status === 'PENDING';
   const canCancel = canConfirm;
+  const canChangeDiscount = canConfirm && isAdmin;
   const canVoid = sale.status === 'CONFIRMED' && isAdmin;
   const canReceivePayment =
     (sale.status === 'PENDING' || sale.status === 'CONFIRMED') &&
@@ -940,7 +985,7 @@ function SaleDetailView({
       <section className="quote-section">
         <div className="quote-meta-grid">
           <InfoTile label="Subtotal" value={formatMoney(sale.subtotalCents, currencyCode)} />
-          <InfoTile label="Descuento" value={formatMoney(sale.discountCents, currencyCode)} />
+          <InfoTile label="Descuento" value={formatMoney(-sale.discountCents, currencyCode)} />
           <InfoTile label="Confirmada" value={sale.confirmedAt ? formatDateTime(sale.confirmedAt) : 'No'} />
           <InfoTile
             label={sale.status === 'VOIDED' ? 'Anulada' : 'Cancelada'}
@@ -953,6 +998,19 @@ function SaleDetailView({
             }
           />
         </div>
+        {canChangeDiscount ? (
+          <div className="form-actions">
+            <button
+              className="button button--secondary"
+              type="button"
+              disabled={isMutating}
+              onClick={onChangeDiscount}
+            >
+              <Tag size={17} aria-hidden="true" />
+              Cambiar descuento
+            </button>
+          </div>
+        ) : null}
         {sale.notes ? (
           <p className="sale-detail__note">Nota interna registrada.</p>
         ) : null}
@@ -1380,6 +1438,7 @@ function VoidPaymentForm({
 }
 
 function SaleForm({
+  canEditDiscount,
   currencyCode,
   error,
   isSaving,
@@ -1391,6 +1450,7 @@ function SaleForm({
   services,
   tutors,
 }: {
+  canEditDiscount: boolean;
   currencyCode: string;
   error: unknown;
   isSaving: boolean;
@@ -1405,6 +1465,7 @@ function SaleForm({
   const [form, setForm] = useState<SaleFormState>({
     customerName: '',
     customerPhone: '',
+    discount: '0',
     notes: '',
     petId: '',
     status: 'DRAFT',
@@ -1423,6 +1484,9 @@ function SaleForm({
     (total, item) => total + previewLineTotal(item, activeServices, activeProducts),
     0,
   );
+  const discountPreviewCents = canEditDiscount
+    ? (parseDiscountCents(form.discount) ?? 0)
+    : 0;
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -1434,9 +1498,21 @@ function SaleForm({
       return;
     }
 
+    const discountCents = canEditDiscount ? parseDiscountCents(form.discount) : 0;
+    if (discountCents === null) {
+      setFormError('El descuento debe ser un monto igual o mayor que cero.');
+      return;
+    }
+
+    if (discountCents > totalPreview) {
+      setFormError('El descuento no puede superar el subtotal.');
+      return;
+    }
+
     onSubmit({
       customerName: toNullableString(form.customerName),
       customerPhone: toNullableString(form.customerPhone),
+      discountCents: canEditDiscount ? discountCents : undefined,
       items: parsedItems,
       notes: toNullableString(form.notes),
       petId: form.petId || undefined,
@@ -1598,6 +1674,35 @@ function SaleForm({
           </button>
         </div>
       </section>
+
+      {canEditDiscount ? (
+        <section className="quote-form-totals">
+          <div className="field">
+            <label htmlFor="sale-discount">Descuento (monto fijo)</label>
+            <input
+              id="sale-discount"
+              inputMode="decimal"
+              min="0"
+              step="0.01"
+              type="number"
+              aria-describedby="sale-discount-hint"
+              value={form.discount}
+              onChange={(event) =>
+                setForm((current) => ({ ...current, discount: event.target.value }))
+              }
+            />
+            <small id="sale-discount-hint">No puede superar el subtotal.</small>
+          </div>
+          <div className="quote-total-box">
+            <span>Subtotal</span>
+            <strong>{formatMoney(totalPreview, currencyCode)}</strong>
+            <span>Descuento</span>
+            <strong>{formatMoney(-discountPreviewCents, currencyCode)}</strong>
+            <span>Total</span>
+            <strong>{formatMoney(totalPreview - discountPreviewCents, currencyCode)}</strong>
+          </div>
+        </section>
+      ) : null}
 
       <div className="field">
         <label htmlFor="sale-notes">Nota interna opcional</label>
@@ -1836,6 +1941,112 @@ function SaleLineEditor({
       </button>
     </div>
   );
+}
+
+function SaleDiscountForm({
+  currencyCode,
+  error,
+  isSaving,
+  onCancel,
+  onSubmit,
+  sale,
+}: {
+  currencyCode: string;
+  error: unknown;
+  isSaving: boolean;
+  onCancel: () => void;
+  onSubmit: (discountCents: number) => void;
+  sale: SaleDetail;
+}) {
+  const [discount, setDiscount] = useState(String(sale.discountCents / 100));
+  const [formError, setFormError] = useState<string | null>(null);
+  const discountCents = parseDiscountCents(discount);
+  const { confirmDiscard } = useUnsavedChanges(
+    discountCents !== sale.discountCents,
+  );
+  const previewTotal = sale.subtotalCents - (discountCents ?? 0);
+
+  function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setFormError(null);
+    if (discountCents === null) {
+      setFormError('El descuento debe ser un monto igual o mayor que cero.');
+      return;
+    }
+    if (discountCents > sale.subtotalCents) {
+      setFormError('El descuento no puede superar el subtotal.');
+      return;
+    }
+    if (previewTotal < sale.paidCents) {
+      setFormError('El total no puede quedar por debajo de lo ya pagado.');
+      return;
+    }
+    onSubmit(discountCents);
+  }
+
+  return (
+    <form className="resource-form" onSubmit={submit}>
+      <div className="field">
+        <label htmlFor="sale-discount-edit">Descuento (monto fijo)</label>
+        <input
+          id="sale-discount-edit"
+          inputMode="decimal"
+          min="0"
+          step="0.01"
+          type="number"
+          value={discount}
+          onChange={(event) => setDiscount(event.target.value)}
+        />
+      </div>
+      <div className="quote-meta-grid">
+        <InfoTile label="Subtotal" value={formatMoney(sale.subtotalCents, currencyCode)} />
+        <InfoTile label="Nuevo total" value={formatMoney(Math.max(previewTotal, 0), currencyCode)} />
+        <InfoTile label="Pagado" value={formatMoney(sale.paidCents, currencyCode)} />
+      </div>
+      {formError ? (
+        <div className="form-alert" role="alert">
+          {formError}
+        </div>
+      ) : null}
+      {error ? (
+        <FormAlert error={error} fallback="No se pudo guardar el descuento." />
+      ) : null}
+      <div className="form-actions">
+        <button
+          className="button button--secondary"
+          type="button"
+          onClick={() => {
+            if (confirmDiscard()) {
+              onCancel();
+            }
+          }}
+        >
+          Cancelar
+        </button>
+        <button className="button button--primary" type="submit" disabled={isSaving}>
+          {isSaving ? (
+            <Loader2 className="spin" size={17} aria-hidden="true" />
+          ) : null}
+          Guardar
+        </button>
+      </div>
+    </form>
+  );
+}
+
+// Fixed discount typed in currency units; null when it is not a valid amount.
+function parseDiscountCents(value: string): number | null {
+  const trimmed = value.trim();
+  if (trimmed === '') {
+    return 0;
+  }
+
+  const amount = Number(trimmed.replace(',', '.'));
+  if (!Number.isFinite(amount) || amount < 0) {
+    return null;
+  }
+
+  return Math.round(amount * 100);
 }
 
 function ReasonForm({

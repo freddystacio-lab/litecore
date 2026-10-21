@@ -641,11 +641,14 @@ export class DocumentPdfService {
     color: string,
   ): number {
     const x = CONTENT_LEFT + CONTENT_WIDTH - 210;
-    const rows = [
+    // The discount row is shown only when a discount was applied (D9).
+    const rows: Array<readonly [string, number]> = [
       ['Subtotal', snapshot.quote.subtotalCents],
-      ['Descuento MVP', snapshot.quote.discountCents],
+      ...(snapshot.quote.discountCents > 0
+        ? [['Descuento', -snapshot.quote.discountCents] as const]
+        : []),
       ['Total', snapshot.quote.totalCents],
-    ] as const;
+    ];
 
     for (const [index, [label, cents]] of rows.entries()) {
       const isTotal = index === rows.length - 1;

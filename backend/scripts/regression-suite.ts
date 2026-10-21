@@ -124,6 +124,7 @@ async function main(): Promise<void> {
     await runInventoryTests();
     await runQuoteProductTests();
     await runSalesTests();
+    await runDiscountTests();
     await runNotificationTests();
     await runNotificationRuleTests();
     await runReportsDashboardTests();
@@ -6496,6 +6497,205 @@ async function runSalesTests(): Promise<void> {
       assert(!serialized.includes(forbidden), `cash audit must not contain ${forbidden}`);
     }
     return 'Cash audit metadata stayed safe';
+  });
+}
+
+// D9: fixed ADMIN-only discount on quotes and sales, capped at the subtotal.
+async function runDiscountTests(): Promise<void> {
+  const manualItem = (unitPriceCents: number) => [
+    { itemType: 'MANUAL', description: `${runId} Item descuento`, quantity: 1, unitPriceCents },
+  ];
+  type MoneyResponse = { id: string; status: string; subtotalCents: number; discountCents: number; totalCents: number };
+  type SaleMoneyResponse = MoneyResponse & { paidCents: number; balanceCents: number };
+  let discountedQuoteId = '';
+
+  await check('DSC-001', 'Discounts', 'ADMIN applies and changes a quote discount', 'total = subtotal - discount and audit keeps previous/new amounts', async () => {
+    const created = await api<MoneyResponse>('POST', '/quotes', {
+      token: adminToken,
+      body: { discountCents: 2500, items: manualItem(10000) },
+    });
+    assertStatus(created.status, 201);
+    discountedQuoteId = required(created.json.data?.id, 'discounted quote id');
+    entityIds.add(discountedQuoteId);
+    assert(created.json.data?.discountCents === 2500 && created.json.data?.totalCents === 7500, 'created quote total must subtract the discount');
+
+    const updated = await api<MoneyResponse>('PATCH', `/quotes/${discountedQuoteId}`, {
+      token: adminToken,
+      body: { discountCents: 3000 },
+    });
+    assertStatus(updated.status, 200);
+    assert(updated.json.data?.subtotalCents === 10000 && updated.json.data?.totalCents === 7000, 'updated quote total must use the new discount');
+
+    const stored = await prisma.quote.findUniqueOrThrow({ where: { id: discountedQuoteId } });
+    assert(stored.totalCents === stored.subtotalCents - stored.discountCents, 'stored quote must stay consistent');
+    const audit = await prisma.systemEvent.findFirst({
+      where: { action: 'quote.updated', entityId: discountedQuoteId },
+      orderBy: { createdAt: 'desc' },
+      select: { metadata: true },
+    });
+    const metadata = audit?.metadata as { previousDiscountCents?: number; newDiscountCents?: number } | null;
+    assert(metadata?.previousDiscountCents === 2500 && metadata?.newDiscountCents === 3000, 'quote audit must record previous and new discount');
+    return 'Quote discount applied, changed and audited';
+  });
+
+  await check('DSC-002', 'Discounts', 'Discount above subtotal or negative is rejected', '400 *_DISCOUNT_EXCEEDS_SUBTOTAL / VALIDATION_ERROR without changes', async () => {
+    assertError(
+      await api('POST', '/quotes', { token: adminToken, body: { discountCents: 10001, items: manualItem(10000) } }),
+      400,
+      'QUOTE_DISCOUNT_EXCEEDS_SUBTOTAL',
+    );
+    assertError(
+      await api('POST', '/quotes', { token: adminToken, body: { discountCents: -1, items: manualItem(10000) } }),
+      400,
+      'VALIDATION_ERROR',
+    );
+    assertError(
+      await api('PATCH', `/quotes/${discountedQuoteId}`, { token: adminToken, body: { items: manualItem(2000) } }),
+      400,
+      'QUOTE_DISCOUNT_EXCEEDS_SUBTOTAL',
+    );
+    assertError(
+      await api('POST', '/sales', { token: adminToken, body: { discountCents: 10001, items: manualItem(10000) } }),
+      400,
+      'SALE_DISCOUNT_EXCEEDS_SUBTOTAL',
+    );
+    assertError(
+      await api('POST', '/sales', { token: adminToken, body: { discountCents: -1, items: manualItem(10000) } }),
+      400,
+      'VALIDATION_ERROR',
+    );
+    const stored = await prisma.quote.findUniqueOrThrow({ where: { id: discountedQuoteId } });
+    assert(stored.subtotalCents === 10000 && stored.totalCents === 7000, 'rejected update must not change the quote');
+    return 'Cap and non-negative rules enforced';
+  });
+
+  await check('DSC-003', 'Discounts', 'STAFF cannot apply or change a discount', '403 for quotes, direct sales and the sale discount endpoint', async () => {
+    assertError(
+      await api('POST', '/quotes', { token: staffToken, body: { discountCents: 100, items: manualItem(10000) } }),
+      403,
+      'QUOTE_DISCOUNT_ADMIN_ONLY',
+    );
+    assertError(
+      await api('POST', '/sales', { token: staffToken, body: { discountCents: 100, items: manualItem(10000) } }),
+      403,
+      'SALE_DISCOUNT_ADMIN_ONLY',
+    );
+    const staffQuote = await api<MoneyResponse>('POST', '/quotes', {
+      token: staffToken,
+      body: { discountCents: 0, items: manualItem(10000) },
+    });
+    assertStatus(staffQuote.status, 201);
+    entityIds.add(required(staffQuote.json.data?.id, 'staff quote id'));
+    const sale = await api<SaleMoneyResponse>('POST', '/sales', { token: adminToken, body: { items: manualItem(10000) } });
+    assertStatus(sale.status, 201);
+    const saleId = required(sale.json.data?.id, 'staff discount sale id');
+    entityIds.add(saleId);
+    assertError(
+      await api('PATCH', `/sales/${saleId}/discount`, { token: staffToken, body: { discountCents: 100 } }),
+      403,
+      'AUTH_ROLE_DENIED',
+    );
+    return 'STAFF blocked; resending zero is allowed';
+  });
+
+  await check('DSC-004', 'Discounts', 'Sale from quote inherits the discount and confirm keeps it', 'sale discount/total equal the quote and stay after confirm', async () => {
+    assertStatus((await api('POST', `/quotes/${discountedQuoteId}/send`, { token: adminToken })).status, 200);
+    assertStatus((await api('POST', `/quotes/${discountedQuoteId}/accept`, { token: adminToken })).status, 200);
+    const sale = await api<SaleMoneyResponse>('POST', `/sales/from-quote/${discountedQuoteId}`, { token: adminToken });
+    assertStatus(sale.status, 201);
+    const saleId = required(sale.json.data?.id, 'quote discount sale id');
+    entityIds.add(saleId);
+    assert(sale.json.data?.discountCents === 3000 && sale.json.data?.totalCents === 7000, 'sale must inherit quote discount');
+    const confirmed = await api<SaleMoneyResponse>('POST', `/sales/${saleId}/confirm`, { token: adminToken });
+    assertStatus(confirmed.status, 200);
+    assert(confirmed.json.data?.discountCents === 3000 && confirmed.json.data?.totalCents === 7000, 'confirm must not recalculate the discount');
+    assertError(
+      await api('PATCH', `/sales/${saleId}/discount`, { token: adminToken, body: { discountCents: 0 } }),
+      409,
+      'SALE_NOT_EDITABLE',
+    );
+    return 'Quote discount carried into the sale and locked after confirmation';
+  });
+
+  await check('DSC-005', 'Discounts', 'Discounted sale drives balance, overpayment and paid floor', 'balance uses the discounted total; discount cannot drop total below payments', async () => {
+    const current = await api<{ id: string } | null>('GET', '/cash-sessions/current', { token: adminToken });
+    let openedSessionId: string | null = null;
+    if (!current.json.data?.id) {
+      const opened = await api<{ id: string }>('POST', '/cash-sessions/open', {
+        token: adminToken,
+        body: { openingFloatCents: 0 },
+      });
+      assertStatus(opened.status, 201);
+      openedSessionId = required(opened.json.data?.id, 'discount cash session id');
+      entityIds.add(openedSessionId);
+    }
+
+    try {
+      const sale = await api<SaleMoneyResponse>('POST', '/sales', {
+        token: adminToken,
+        body: { status: 'PENDING', items: manualItem(10000) },
+      });
+      assertStatus(sale.status, 201);
+      const saleId = required(sale.json.data?.id, 'pending discount sale id');
+      entityIds.add(saleId);
+
+      const discounted = await api<SaleMoneyResponse>('PATCH', `/sales/${saleId}/discount`, {
+        token: adminToken,
+        body: { discountCents: 1000 },
+      });
+      assertStatus(discounted.status, 200);
+      assert(discounted.json.data?.totalCents === 9000, 'PENDING sale total must subtract the discount');
+
+      const audit = await prisma.systemEvent.findFirst({
+        where: { action: 'sale.discount_updated', entityId: saleId },
+        select: { metadata: true },
+      });
+      const metadata = audit?.metadata as { previousDiscountCents?: number; newDiscountCents?: number } | null;
+      assert(metadata?.previousDiscountCents === 0 && metadata?.newDiscountCents === 1000, 'sale audit must record previous and new discount');
+
+      const payment = await api('POST', `/sales/${saleId}/payments`, {
+        token: adminToken,
+        body: { amountCents: 6000, method: PaymentMethod.CARD, reference: 'Voucher descuento' },
+      });
+      assertStatus(payment.status, 201);
+      const afterPayment = await api<SaleMoneyResponse>('GET', `/sales/${saleId}`, { token: adminToken });
+      assert(afterPayment.json.data?.balanceCents === 3000, 'balance must use the discounted total');
+
+      assertError(
+        await api('PATCH', `/sales/${saleId}/discount`, { token: adminToken, body: { discountCents: 5000 } }),
+        409,
+        'SALE_DISCOUNT_BELOW_PAID',
+      );
+      assertError(
+        await api('POST', `/sales/${saleId}/payments`, {
+          token: adminToken,
+          body: { amountCents: 3001, method: PaymentMethod.CARD, reference: 'Voucher sobrepago' },
+        }),
+        409,
+        'PAYMENT_OVERPAYMENT',
+      );
+      const finalPayment = await api('POST', `/sales/${saleId}/payments`, {
+        token: adminToken,
+        body: { amountCents: 3000, method: PaymentMethod.CARD, reference: 'Voucher saldo' },
+      });
+      assertStatus(finalPayment.status, 201);
+      const settled = await api<SaleMoneyResponse>('GET', `/sales/${saleId}`, { token: adminToken });
+      assert(settled.json.data?.balanceCents === 0 && settled.json.data?.paidCents === 9000, 'sale must settle at the discounted total');
+    } finally {
+      if (openedSessionId) {
+        assertStatus(
+          (
+            await api('POST', `/cash-sessions/${openedSessionId}/close`, {
+              token: adminToken,
+              body: { countedCashCents: 0 },
+            })
+          ).status,
+          200,
+        );
+      }
+    }
+
+    return 'Payments, balance and overpayment follow the discounted total';
   });
 }
 

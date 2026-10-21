@@ -20,8 +20,8 @@ Una tarjeta está lista cuando todas sus dependencias están en estado `integrad
 | 08 | [Archivar handoffs y prompts de hitos cerrados](08-archivar-hitos.md) | paralela | free | 03 | pendiente |
 | 09 | [Actualizar AGENTS.md para WSL y stack documentado](09-agents-wsl-stack.md) | paralela | codex-high | 06 | pendiente |
 | 10 | [Enums LiteCore únicos: retirar valores legacy](10-enums-litecore-unicos.md) | base | codex-xhigh | 03 | integrada (`8730a4a`, fast-forward; base demo migrada; sin push) |
-| 11 | [Retirar banderas sin efecto de Configuración](11-retirar-banderas-sin-efecto.md) | base | codex-xhigh | 10 | lista para integrar (`fix/remove-dead-settings-flags`, sin migrar la base demo) |
-| 12 | [Descuento real en cotizaciones y ventas](12-descuento-real.md) | base | codex-xhigh | 11 | pendiente |
+| 11 | [Retirar banderas sin efecto de Configuración](11-retirar-banderas-sin-efecto.md) | base | codex-xhigh | 10 | integrada (`b57b4f1`, fast-forward; base demo migrada con respaldo; sin push) |
+| 12 | [Descuento real en cotizaciones y ventas](12-descuento-real.md) | base | codex-xhigh | 11 | lista para integrar (`feat/quote-sale-discount`) |
 | 13 | [Fecha de la ficha clínica en la zona del negocio](13-fecha-ficha-zona-negocio.md) | base | free | 12 | pendiente |
 | 14 | [Selectores sin preselección del primer registro](14-selectores-sin-preseleccion.md) | paralela | free | 03 | pendiente |
 | 15 | [UX de caja y ventas](15-ux-caja-y-ventas.md) | paralela | free | 12 | pendiente |

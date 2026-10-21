@@ -187,6 +187,18 @@ export class CreateQuoteDto {
   @MaxLength(2000)
   terms?: string | null;
 
+  @ApiPropertyOptional({
+    description:
+      'Fixed discount in cents. ADMIN-only; cannot exceed the subtotal (QUOTE_DISCOUNT_EXCEEDS_SUBTOTAL).',
+    example: 0,
+    minimum: 0,
+  })
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  @Max(2147483647)
+  discountCents?: number;
+
   @ApiPropertyOptional({ isArray: true, type: CreateQuoteItemDto })
   @IsOptional()
   @IsArray()

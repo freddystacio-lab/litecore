@@ -161,12 +161,37 @@ export class CreateSaleDto {
   @MaxLength(2000)
   notes?: string | null;
 
+  @ApiPropertyOptional({
+    description:
+      'Fixed discount in cents. ADMIN-only; cannot exceed the subtotal (SALE_DISCOUNT_EXCEEDS_SUBTOTAL).',
+    example: 0,
+    minimum: 0,
+  })
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  @Max(2147483647)
+  discountCents?: number;
+
   @ApiProperty({ isArray: true, type: CreateSaleItemDto })
   @IsArray()
   @ArrayMaxSize(50)
   @ValidateNested({ each: true })
   @Type(() => CreateSaleItemDto)
   items!: CreateSaleItemDto[];
+}
+
+export class UpdateSaleDiscountDto {
+  @ApiProperty({
+    description:
+      'Fixed discount in cents for a DRAFT or PENDING sale. Cannot exceed the subtotal nor leave the total below active payments.',
+    example: 1000,
+    minimum: 0,
+  })
+  @IsInt()
+  @Min(0)
+  @Max(2147483647)
+  discountCents!: number;
 }
 
 export class SaleReasonDto {

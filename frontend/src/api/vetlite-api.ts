@@ -1040,6 +1040,7 @@ export type QuoteInput = {
   customerEmail?: string | null;
   customerName?: string | null;
   customerPhone?: string | null;
+  discountCents?: number;
   items?: QuoteItemInput[];
   notes?: string | null;
   petId?: string;
@@ -1183,6 +1184,7 @@ export type SaleItemInput =
 export type SaleInput = {
   customerName?: string | null;
   customerPhone?: string | null;
+  discountCents?: number;
   items: SaleItemInput[];
   notes?: string | null;
   petId?: string;
@@ -2880,6 +2882,18 @@ export function createSaleFromWorkSession(
       token,
     },
   );
+}
+
+export function updateSaleDiscount(
+  token: string,
+  id: string,
+  discountCents: number,
+) {
+  return apiFetch<SaleDetail>(`/sales/${encodeURIComponent(id)}/discount`, {
+    body: { discountCents },
+    method: 'PATCH',
+    token,
+  });
 }
 
 export function confirmSale(token: string, id: string) {

@@ -610,6 +610,17 @@
   font-weight: 800;
 }
 
+.quote-form-totals {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
+  align-items: start;
+  gap: 14px;
+}
+
+.quote-form-totals small {
+  color: var(--muted);
+}
+
 .quote-documents-section .quote-section__heading {
   align-items: flex-start;
   flex-wrap: wrap;

@@ -74,7 +74,7 @@ Implemented MVP fields:
 | `professionalNameSnapshot` | `String` | Creator/professional name snapshot. |
 | `currencyCode` | `String` | Snapshot from `BusinessSettings`. |
 | `subtotalCents` | `Int` | Calculated by backend from items. |
-| `discountCents` | `Int` | MVP default `0`; future controlled discount. |
+| `discountCents` | `Int` | Fixed discount (D9, card 12): ADMIN-only, capped at the subtotal, default `0`. |
 | `totalCents` | `Int` | Calculated by backend. |
 | `notes` | `String?` | Internal or customer-visible observations. |
 | `terms` | `String?` | Conditions shown in quote/PDF. |
@@ -218,8 +218,10 @@ Backend owns every commercial calculation.
   WorkSessionService pattern.
 - `lineTotalCents = quantity * unitPriceCents`, rounded with one explicit rule.
 - `subtotalCents` is the sum of line totals.
-- `discountCents` is `0` in the first MVP unless discounts are explicitly
-  designed.
+- `discountCents` is a fixed amount set only by ADMIN on DRAFT quotes
+  (D9, card 12); it cannot exceed the subtotal (`QUOTE_DISCOUNT_EXCEEDS_SUBTOTAL`)
+  and STAFF changes return `QUOTE_DISCOUNT_ADMIN_ONLY`. A sale created from the
+  quote inherits it.
 - `totalCents = subtotalCents - discountCents`.
 - Frontend totals are only previews.
 

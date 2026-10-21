@@ -334,17 +334,22 @@ export class QuotesService {
       });
     }
 
+    this.assertDiscountChangeAllowed(
+      actor,
+      input.discountCents,
+      currentQuote.discountCents,
+    );
+
     const source = await this.resolveQuoteSource(input, actor, currentQuote);
     const preparedItems = replacesItems
       ? await this.prepareItems(input.items ?? [])
       : undefined;
-    const totals = preparedItems
-      ? this.calculateTotals(preparedItems)
-      : {
-          subtotalCents: currentQuote.subtotalCents,
-          discountCents: currentQuote.discountCents,
-          totalCents: currentQuote.totalCents,
-        };
+    const totals = this.calculateTotals(
+      preparedItems
+        ? this.sumLineTotals(preparedItems)
+        : currentQuote.subtotalCents,
+      input.discountCents ?? currentQuote.discountCents,
+    );
 
     const updatedQuote = await this.prisma.$transaction(async (transaction) => {
       if (preparedItems) {
@@ -392,6 +397,8 @@ export class QuotesService {
       updatedQuote,
       actor,
       context,
+      undefined,
+      currentQuote.discountCents,
     );
 
     return this.toDetailResponse(updatedQuote);
@@ -545,12 +552,16 @@ export class QuotesService {
     context?: QuoteOperationContext,
   ) {
     const actor = this.requireActor(context);
+    this.assertDiscountChangeAllowed(actor, input.discountCents, 0);
     const [source, items, currencyCode] = await Promise.all([
       this.resolveQuoteSource(input, actor),
       this.prepareItems(input.items ?? []),
       this.resolveCurrencyCode(),
     ]);
-    const totals = this.calculateTotals(items);
+    const totals = this.calculateTotals(
+      this.sumLineTotals(items),
+      input.discountCents ?? 0,
+    );
 
     const quote = await this.prisma.quote.create({
       data: {
@@ -1118,18 +1129,44 @@ export class QuotesService {
     };
   }
 
-  private calculateTotals(items: PreparedQuoteItem[]) {
-    const subtotalCents = items.reduce(
-      (sum, item) => sum + item.lineTotalCents,
-      0,
-    );
-    const discountCents = 0;
+  private sumLineTotals(items: PreparedQuoteItem[]): number {
+    return items.reduce((sum, item) => sum + item.lineTotalCents, 0);
+  }
+
+  // D9: fixed discount capped at the subtotal, so the total is never negative
+  // (mirrors Quote_total_consistency_check).
+  private calculateTotals(subtotalCents: number, discountCents: number) {
+    if (discountCents > subtotalCents) {
+      throw new BadRequestException({
+        code: 'QUOTE_DISCOUNT_EXCEEDS_SUBTOTAL',
+        message: 'Quote discount cannot exceed the subtotal.',
+        details: { subtotalCents, discountCents },
+      });
+    }
 
     return {
       subtotalCents,
       discountCents,
       totalCents: subtotalCents - discountCents,
     };
+  }
+
+  // Only ADMIN applies or changes a discount; STAFF may resend the current value.
+  private assertDiscountChangeAllowed(
+    actor: AuthenticatedActor,
+    requestedDiscountCents: number | undefined,
+    currentDiscountCents: number,
+  ): void {
+    if (
+      actor.role !== UserRole.ADMIN &&
+      requestedDiscountCents !== undefined &&
+      requestedDiscountCents !== currentDiscountCents
+    ) {
+      throw new ForbiddenException({
+        code: 'QUOTE_DISCOUNT_ADMIN_ONLY',
+        message: 'Only ADMIN can apply or change a quote discount.',
+      });
+    }
   }
 
   private toQuoteItemCreateInput(
@@ -1207,6 +1244,7 @@ export class QuotesService {
       input.validUntil,
       input.notes,
       input.terms,
+      input.discountCents,
     ].some((value) => value !== undefined);
   }
 
@@ -1407,8 +1445,15 @@ export class QuotesService {
     actor: AuthenticatedActor,
     context?: QuoteOperationContext,
     previousStatus?: QuoteStatus,
+    previousDiscountCents?: number,
   ): Promise<void> {
-    const metadata = this.buildSafeMetadata(quote, previousStatus);
+    const metadata = {
+      ...this.buildSafeMetadata(quote, previousStatus),
+      ...(previousDiscountCents !== undefined &&
+      previousDiscountCents !== quote.discountCents
+        ? { previousDiscountCents, newDiscountCents: quote.discountCents }
+        : {}),
+    };
 
     await this.systemEvents.recordAudit({
       action,
@@ -1572,6 +1617,7 @@ export class QuotesService {
         .filter(Boolean),
       quantitiesByItemType: this.getQuantitiesByItemType(quote),
       subtotalCents: quote.subtotalCents,
+      discountCents: quote.discountCents,
       totalCents: quote.totalCents,
       hasTutor: Boolean(quote.tutorId),
       hasPet: Boolean(quote.petId),
