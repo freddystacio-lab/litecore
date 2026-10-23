@@ -6,6 +6,11 @@ import {
   PrescriptionDocumentSnapshot,
   QuoteDocumentSnapshot,
 } from './documents.types';
+import {
+  labelFor,
+  productUnitLabels,
+  quoteStatusLabels,
+} from './document-labels';
 
 const PAGE_WIDTH = 595.28;
 const PAGE_HEIGHT = 841.89;
@@ -458,10 +463,13 @@ export class DocumentPdfService {
     y: number,
     color: string,
   ): number {
-    const height = pdf.heightOfString(this.safeText(legend), {
-      lineGap: 3,
-      width: CONTENT_WIDTH - 24,
-    });
+    const height = pdf
+      .font('Helvetica-Bold')
+      .fontSize(9.5)
+      .heightOfString(this.safeText(legend), {
+        lineGap: 3,
+        width: CONTENT_WIDTH - 24,
+      });
     pdf
       .save()
       .roundedRect(CONTENT_LEFT, y, CONTENT_WIDTH, height + 18, 6)
@@ -493,7 +501,7 @@ export class DocumentPdfService {
     const rows = [
       [
         ['Fecha de emision', this.formatDate(snapshot.quote.issuedAt, snapshot.business.timeZone)],
-        ['Estado', snapshot.quote.status],
+        ['Estado', labelFor(quoteStatusLabels, snapshot.quote.status)],
       ],
       [
         ['Cliente', snapshot.quote.customerNameSnapshot ?? 'No informado'],
@@ -624,7 +632,7 @@ export class DocumentPdfService {
         : null,
       item.productBarcodeSnapshot ? `Barcode ${item.productBarcodeSnapshot}` : null,
       item.productUnitOfMeasureSnapshot
-        ? `Unidad ${item.productUnitOfMeasureSnapshot}`
+        ? `Medida: ${labelFor(productUnitLabels, item.productUnitOfMeasureSnapshot)}`
         : null,
     ].filter(Boolean);
 

@@ -24,8 +24,8 @@ Una tarjeta está lista cuando todas sus dependencias están en estado `integrad
 | 12 | [Descuento real en cotizaciones y ventas](12-descuento-real.md) | base | codex-xhigh | 11 | integrada (`02cdee4`, fast-forward; sin migración; revisión visual pendiente; sin push) |
 | 13 | [Fecha de la ficha clínica en la zona del negocio](13-fecha-ficha-zona-negocio.md) | base | free | 12 | integrada (`47b846e`, fast-forward; sin push) |
 | 14 | [Selectores sin preselección del primer registro](14-selectores-sin-preseleccion.md) | paralela | free | 03 | integrada (`a39c4de`, fast-forward; sin push) |
-| 15 | [UX de caja y ventas](15-ux-caja-y-ventas.md) | paralela | free | 12 | lista para integrar (`fix/cash-sales-ux`) |
-| 16 | [PDF con estado y unidad legibles](16-pdf-textos-legibles.md) | paralela | free | 12 | pendiente |
+| 15 | [UX de caja y ventas](15-ux-caja-y-ventas.md) | paralela | free | 12 | integrada (`9d72208`, fast-forward; prueba manual con datos QA pendiente; sin push) |
+| 16 | [PDF con estado y unidad legibles](16-pdf-textos-legibles.md) | paralela | free | 12 | lista para integrar (`fix/pdf-readable-labels`) |
 | 17 | [Auditoría de textos de rubro escritos a mano](17-auditoria-textos-rubro.md) | paralela | free | 03 | pendiente |
 | 18 | [Spec multi-rubro: preset por organización y modelo LiteCore](18-spec-multirubro.md) | paralela (diseño) | codex-xhigh | 10, 17 | pendiente |
 | 19 | [Almacenamiento de adjuntos y PDFs en Cloudflare R2](19-almacenamiento-r2.md) | demo | codex-high | 10 | pendiente |

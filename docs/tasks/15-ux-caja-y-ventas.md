@@ -1,6 +1,6 @@
 # 15 · UX de caja y ventas (observaciones de la QA)
 
-- Estado: lista para integrar (rama sin integrar en `main`)
+- Estado: integrada (`9d72208`, fast-forward en `main`, sin push; prueba manual con datos `QA-MANUAL-*` pendiente)
 - Fase: paralela
 - Ejecutor: free
 - Depende de: 12
