@@ -467,15 +467,15 @@ function ClinicalRecordForm({
   pets: Pet[];
 }) {
   const form = useForm<ClinicalRecordFormValues>({
-    defaultValues: getClinicalRecordFormDefaults(initialClinicalRecord, pets),
+    defaultValues: getClinicalRecordFormDefaults(initialClinicalRecord),
     resolver: zodResolver(clinicalRecordSchema),
   });
   const { formState, handleSubmit, register, reset } = form;
   const { confirmDiscard } = useUnsavedChanges(formState.isDirty);
 
   useEffect(() => {
-    reset(getClinicalRecordFormDefaults(initialClinicalRecord, pets));
-  }, [initialClinicalRecord, pets, reset]);
+    reset(getClinicalRecordFormDefaults(initialClinicalRecord));
+  }, [initialClinicalRecord, reset]);
 
   function submit(values: ClinicalRecordFormValues) {
     onSubmit({
@@ -599,12 +599,11 @@ function ClinicalRecordForm({
 
 function getClinicalRecordFormDefaults(
   clinicalRecord: SubjectRecord | undefined,
-  pets: Pet[],
 ): ClinicalRecordFormValues {
   return {
     diagnosis: clinicalRecord?.diagnosis ?? '',
     notes: clinicalRecord?.notes ?? '',
-    petId: clinicalRecord?.petId ?? pets[0]?.id ?? '',
+    petId: clinicalRecord?.petId ?? '',
     title: clinicalRecord?.title ?? '',
     treatment: clinicalRecord?.treatment ?? '',
   };

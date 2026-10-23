@@ -1307,17 +1307,13 @@ function DirectWorkSessionForm({
 }) {
   const form = useForm<DirectWorkSessionFormValues>({
     defaultValues: {
-      petId: pets[0]?.id ?? '',
+      petId: '',
       professionalId: '',
     },
     resolver: zodResolver(directWorkSessionSchema),
   });
   const { formState, handleSubmit, register, reset } = form;
   const { confirmDiscard } = useUnsavedChanges(formState.isDirty);
-
-  useEffect(() => {
-    reset({ petId: pets[0]?.id ?? '', professionalId: '' });
-  }, [pets, reset]);
 
   return (
     <form className="resource-form" onSubmit={handleSubmit(onSubmit)}>
@@ -1402,17 +1398,13 @@ function AppointmentWorkSessionForm({
 }) {
   const form = useForm<AppointmentWorkSessionFormValues>({
     defaultValues: {
-      appointmentId: appointments[0]?.id ?? '',
+      appointmentId: '',
       professionalId: '',
     },
     resolver: zodResolver(appointmentWorkSessionSchema),
   });
   const { formState, handleSubmit, register, reset } = form;
   const { confirmDiscard } = useUnsavedChanges(formState.isDirty);
-
-  useEffect(() => {
-    reset({ appointmentId: appointments[0]?.id ?? '', professionalId: '' });
-  }, [appointments, reset]);
 
   return (
     <form className="resource-form" onSubmit={handleSubmit(onSubmit)}>
@@ -1524,24 +1516,17 @@ function ServiceComposer({
   const form = useForm<ServiceFormValues>({
     defaultValues: {
       quantity: '1',
-      serviceId: services[0]?.id ?? '',
+      serviceId: '',
     },
     resolver: zodResolver(serviceSchema),
   });
   const { formState, handleSubmit, register, reset } = form;
 
-  useEffect(() => {
-    reset({
-      quantity: '1',
-      serviceId: services[0]?.id ?? '',
-    });
-  }, [services, reset]);
-
   function submit(values: ServiceFormValues) {
     onSubmit(values);
     reset({
       quantity: '1',
-      serviceId: services[0]?.id ?? '',
+      serviceId: '',
     });
   }
 
@@ -1636,7 +1621,7 @@ function ProductUseComposer({
   }, [products, search]);
   const form = useForm<ProductUseFormValues>({
     defaultValues: {
-      productId: filteredProducts[0]?.id ?? '',
+      productId: '',
       quantity: '1',
     },
     resolver: zodResolver(productUseSchema),
@@ -1649,7 +1634,7 @@ function ProductUseComposer({
 
   useEffect(() => {
     reset({
-      productId: filteredProducts[0]?.id ?? '',
+      productId: '',
       quantity: '1',
     });
   }, [filteredProducts, reset]);
@@ -1657,7 +1642,7 @@ function ProductUseComposer({
   function submit(values: ProductUseFormValues) {
     onSubmit(values);
     reset({
-      productId: filteredProducts[0]?.id ?? '',
+      productId: '',
       quantity: '1',
     });
   }

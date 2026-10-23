@@ -1,6 +1,6 @@
 # 13 · Fecha de la ficha clínica en la zona del negocio
 
-- Estado: lista para integrar (rama sin integrar en `main`; sin migración)
+- Estado: integrada (`47b846e`, fast-forward en `main`, sin push; sin migración)
 - Fase: base (secuencial, por compartir la suite de regresión)
 - Ejecutor: free
 - Depende de: 12

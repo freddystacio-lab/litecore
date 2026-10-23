@@ -471,7 +471,7 @@ function ReminderForm({
   pets: Pet[];
 }) {
   const form = useForm<ReminderFormValues>({
-    defaultValues: getReminderFormDefaults(initialReminder, pets),
+    defaultValues: getReminderFormDefaults(initialReminder),
     resolver: zodResolver(reminderSchema),
   });
   const { formState, handleSubmit, register, reset, setValue, watch } = form;
@@ -483,8 +483,8 @@ function ReminderForm({
   );
 
   useEffect(() => {
-    reset(getReminderFormDefaults(initialReminder, pets));
-  }, [initialReminder, pets, reset]);
+    reset(getReminderFormDefaults(initialReminder));
+  }, [initialReminder, reset]);
 
   useEffect(() => {
     const selectedAppointment = appointments.find(
@@ -619,7 +619,6 @@ function ReminderForm({
 
 function getReminderFormDefaults(
   reminder: Reminder | undefined,
-  pets: Pet[],
 ): ReminderFormValues {
   const defaultRange = getDefaultAppointmentRange();
 
@@ -629,7 +628,7 @@ function getReminderFormDefaults(
       ? toDateTimeInputValue(reminder.dueAt)
       : defaultRange.startAt,
     notes: reminder?.notes ?? '',
-    petId: reminder?.petId ?? pets[0]?.id ?? '',
+    petId: reminder?.petId ?? '',
     status: reminder?.status ?? 'PENDING',
     title: reminder?.title ?? '',
   };

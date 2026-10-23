@@ -834,19 +834,15 @@ function AppointmentForm({
   tutorsById: Map<string, Tutor>;
 }) {
   const form = useForm<AppointmentFormValues>({
-    defaultValues: getAppointmentFormDefaults(
-      initialAppointment,
-      pets,
-      initialRange,
-    ),
+    defaultValues: getAppointmentFormDefaults(initialAppointment, initialRange),
     resolver: zodResolver(appointmentSchema),
   });
   const { formState, handleSubmit, register, reset } = form;
   const { confirmDiscard } = useUnsavedChanges(formState.isDirty);
 
   useEffect(() => {
-    reset(getAppointmentFormDefaults(initialAppointment, pets, initialRange));
-  }, [initialAppointment, initialRange, pets, reset]);
+    reset(getAppointmentFormDefaults(initialAppointment, initialRange));
+  }, [initialAppointment, initialRange, reset]);
 
   function submit(values: AppointmentFormValues) {
     onSubmit({
@@ -998,7 +994,6 @@ function renderAppointmentEventContent(info: EventContentArg) {
 
 function getAppointmentFormDefaults(
   appointment: Booking | undefined,
-  pets: Pet[],
   initialRange?: AppointmentFormRange,
 ): AppointmentFormValues {
   const defaultRange = getDefaultAppointmentRange();
@@ -1008,7 +1003,7 @@ function getAppointmentFormDefaults(
     endAt: appointment
       ? toDateTimeInputValue(appointment.endAt)
       : toDateTimeInputValue(range.endAt),
-    petId: appointment?.petId ?? pets[0]?.id ?? '',
+    petId: appointment?.petId ?? '',
     reason: appointment?.reason ?? '',
     startAt: appointment
       ? toDateTimeInputValue(appointment.startAt)

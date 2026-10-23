@@ -517,15 +517,15 @@ function PetForm({
 }) {
   const queryClient = useQueryClient();
   const form = useForm<PetFormValues>({
-    defaultValues: getPetFormDefaults(initialPet, tutors),
+    defaultValues: getPetFormDefaults(initialPet),
     resolver: zodResolver(petSchema),
   });
   const { formState, handleSubmit, register, reset } = form;
   const { confirmDiscard } = useUnsavedChanges(formState.isDirty);
 
   useEffect(() => {
-    reset(getPetFormDefaults(initialPet, tutors));
-  }, [initialPet, reset, tutors]);
+    reset(getPetFormDefaults(initialPet));
+  }, [initialPet, reset]);
 
   function submit(values: PetFormValues) {
     onSubmit({
@@ -706,10 +706,7 @@ function PetPhotoPreview({
   );
 }
 
-function getPetFormDefaults(
-  pet: Subject | undefined,
-  tutors: Tutor[],
-): PetFormValues {
+function getPetFormDefaults(pet: Subject | undefined): PetFormValues {
   return {
     birthDate: toDateInputValue(pet?.birthDate),
     breed: pet?.breed ?? '',
@@ -717,7 +714,7 @@ function getPetFormDefaults(
     notes: pet?.notes ?? '',
     sex: pet?.sex ?? 'UNKNOWN',
     species: pet?.species ?? '',
-    tutorId: pet?.tutorId ?? tutors[0]?.id ?? '',
+    tutorId: pet?.tutorId ?? '',
     weightKg: pet?.weightKg === null || pet?.weightKg === undefined ? '' : String(pet.weightKg),
   };
 }
