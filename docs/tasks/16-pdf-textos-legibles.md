@@ -1,6 +1,6 @@
 # 16 · PDF con estado y unidad legibles
 
-- Estado: lista para integrar (rama sin integrar en `main`; revisión visual del PDF pendiente)
+- Estado: integrada (`d3feb53`, fast-forward en `main`, sin push; revisión visual del PDF pendiente)
 - Fase: paralela
 - Ejecutor: free
 - Depende de: 12
