@@ -1,6 +1,6 @@
 # 12 · Descuento real en cotizaciones y ventas
 
-- Estado: lista para integrar (rama sin integrar en `main`; sin migración)
+- Estado: integrada (`02cdee4`, fast-forward en `main`, sin push; sin migración; revisión visual en navegador pendiente)
 - Fase: base (secuencial)
 - Ejecutor: codex-xhigh (reglas de dinero)
 - Depende de: 11

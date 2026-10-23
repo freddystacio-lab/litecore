@@ -17,6 +17,10 @@ import {
   WorkSessionStatus,
 } from '@prisma/client';
 import { ActivityLogsService } from '../activity-logs/activity-logs.service';
+import {
+  businessDateOf,
+  resolveBusinessTimeZone,
+} from '../common/time/business-day';
 import { PrismaService } from '../prisma/prisma.service';
 import { SystemEventsService } from '../system-events/system-events.service';
 import { SystemEventContext } from '../system-events/system-events.types';
@@ -1346,9 +1350,17 @@ export class WorkSessionsService {
       });
     }
 
+    const settings = await transaction.businessSettings.findUnique({
+      where: { id: 'default' },
+      select: { timeZone: true },
+    });
     const clinicalRecord = await transaction.clinicalRecord.create({
       data: {
-        title: this.buildCompletionClinicalTitle(workSession, closedAt),
+        title: this.buildCompletionClinicalTitle(
+          workSession,
+          closedAt,
+          resolveBusinessTimeZone(settings?.timeZone),
+        ),
         notes: input.notes,
         diagnosis: input.diagnosis ?? null,
         treatment: input.treatment ?? null,
@@ -1666,8 +1678,11 @@ export class WorkSessionsService {
   private buildCompletionClinicalTitle(
     workSession: CompletionWorkSession,
     closedAt: Date,
+    timeZone: string,
   ): string {
-    const date = closedAt.toISOString().slice(0, 10);
+    // Business date (BusinessSettings.timeZone), so an evening attention in
+    // Chile is not titled with the next UTC day.
+    const date = businessDateOf(closedAt, timeZone);
     return `Atencion ${workSession.petNameSnapshot} ${date}`.slice(0, 120);
   }
 

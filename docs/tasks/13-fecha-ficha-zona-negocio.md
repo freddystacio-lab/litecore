@@ -1,12 +1,12 @@
 # 13 · Fecha de la ficha clínica en la zona del negocio
 
-- Estado: pendiente
+- Estado: lista para integrar (rama sin integrar en `main`; sin migración)
 - Fase: base (secuencial, por compartir la suite de regresión)
 - Ejecutor: free
 - Depende de: 12
 - Rama: fix/clinical-title-business-date
-- SHA base: (lo completa el coordinador al asignarla)
-- Asignada a:
+- SHA base: `02cdee4`
+- Asignada a: Claude (sesión del 2026-10-23)
 
 ## Objetivo
 El título automático de la ficha creada al completar una atención ("Atencion <mascota> AAAA-MM-DD") usa la fecha del negocio, no la UTC.
@@ -19,8 +19,8 @@ El título automático de la ficha creada al completar una atención ("Atencion 
 - Otras fechas, fichas existentes (no se reescriben títulos históricos) y el esquema.
 
 ## Criterios de aceptación
-- [ ] Una atención completada genera un título con la fecha del negocio en el momento del cierre (aceptar la fecha de justo antes o justo después, como `INT-007`).
-- [ ] `npm run test:business-day` y `npm run test:qa` en verde.
+- [x] Una atención completada genera un título con la fecha del negocio en el momento del cierre (aceptar la fecha de justo antes o justo después, como `INT-007`).
+- [x] `npm run test:business-day` y `npm run test:qa` en verde.
 
 ## Pruebas requeridas
 - Regresión: completar una atención y comprobar la fecha del título.
@@ -32,7 +32,12 @@ El título automático de la ficha creada al completar una atención ("Atencion 
 - Commit `13e754b` (mismo arreglo para números de venta y cotización) y la prueba `INT-007`.
 
 ## Entrega (la completa el trabajador)
-- SHA final:
+- SHA final: el commit de la rama `fix/clinical-title-business-date` que cierra esta tarjeta.
 - Archivos tocados:
+  - `backend/src/work-sessions/work-sessions.service.ts`: el título usa `businessDateOf(closedAt, timeZone)` con `BusinessSettings.timeZone` leído en la misma transacción;
+  - `backend/scripts/regression-suite.ts`: nueva `INT-008` (compara el título con la fecha del negocio de `closedAt`; determinista, no depende de la medianoche).
 - Comandos ejecutados y resultado:
+  - `npm run lint`: verde;
+  - `npm run test:qa` (incluye `test:business-day` y build): regresión 233/233, configuración segura 7/7, aislamiento OK.
 - Riesgos, dudas y decisiones pendientes:
+  - Las fichas existentes conservan su título histórico (fuera de alcance).

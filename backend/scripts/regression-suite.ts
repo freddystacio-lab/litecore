@@ -41,6 +41,7 @@ import {
 } from '../src/auth/permissions';
 import {
   DEFAULT_BUSINESS_TIME_ZONE,
+  businessDateOf,
   businessDatePart,
   businessDayRange,
   resolveBusinessTimeZone,
@@ -3941,6 +3942,29 @@ async function runWorkSessionTests(entities: {
       'CLINICAL_RECORD_WORK_SESSION_LOCKED',
     );
     return 'Direct completion created and protected the principal ClinicalRecord';
+  });
+
+  await check('INT-008', 'Integrity', 'Completion clinical title carries the business date', 'title date equals closedAt in BusinessSettings.timeZone, not UTC', async () => {
+    const settings = await prisma.businessSettings.findUnique({ where: { id: 'default' }, select: { timeZone: true } });
+    const timeZone = resolveBusinessTimeZone(settings?.timeZone);
+    const workSession = required(
+      await prisma.workSession.findUnique({
+        where: { id: completedDirectWorkSessionId },
+        select: { closedAt: true, petNameSnapshot: true },
+      }),
+      'completed direct WorkSession',
+    );
+    const closedAt = required(workSession.closedAt, 'completed WorkSession closedAt');
+    const clinicalRecord = required(
+      await prisma.clinicalRecord.findFirst({
+        where: { workSessionId: completedDirectWorkSessionId },
+        select: { title: true },
+      }),
+      'completion clinical record',
+    );
+    const expected = `Atencion ${workSession.petNameSnapshot} ${businessDateOf(closedAt, timeZone)}`.slice(0, 120);
+    assert(clinicalRecord.title === expected, `title "${clinicalRecord.title}" should be "${expected}" (${timeZone})`);
+    return `Clinical title uses the ${timeZone} business date of closedAt`;
   });
 
   await check('WS-033', 'WorkSessions', 'ADMIN completes appointment attention with existing clinical record', '200 COMPLETED, appointment COMPLETED and record associated', async () => {
