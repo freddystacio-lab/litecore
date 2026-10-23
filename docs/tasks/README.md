@@ -23,8 +23,8 @@ Una tarjeta está lista cuando todas sus dependencias están en estado `integrad
 | 11 | [Retirar banderas sin efecto de Configuración](11-retirar-banderas-sin-efecto.md) | base | codex-xhigh | 10 | integrada (`b57b4f1`, fast-forward; base demo migrada con respaldo; sin push) |
 | 12 | [Descuento real en cotizaciones y ventas](12-descuento-real.md) | base | codex-xhigh | 11 | integrada (`02cdee4`, fast-forward; sin migración; revisión visual pendiente; sin push) |
 | 13 | [Fecha de la ficha clínica en la zona del negocio](13-fecha-ficha-zona-negocio.md) | base | free | 12 | integrada (`47b846e`, fast-forward; sin push) |
-| 14 | [Selectores sin preselección del primer registro](14-selectores-sin-preseleccion.md) | paralela | free | 03 | lista para integrar (`fix/no-preselected-records`) |
-| 15 | [UX de caja y ventas](15-ux-caja-y-ventas.md) | paralela | free | 12 | pendiente |
+| 14 | [Selectores sin preselección del primer registro](14-selectores-sin-preseleccion.md) | paralela | free | 03 | integrada (`a39c4de`, fast-forward; sin push) |
+| 15 | [UX de caja y ventas](15-ux-caja-y-ventas.md) | paralela | free | 12 | lista para integrar (`fix/cash-sales-ux`) |
 | 16 | [PDF con estado y unidad legibles](16-pdf-textos-legibles.md) | paralela | free | 12 | pendiente |
 | 17 | [Auditoría de textos de rubro escritos a mano](17-auditoria-textos-rubro.md) | paralela | free | 03 | pendiente |
 | 18 | [Spec multi-rubro: preset por organización y modelo LiteCore](18-spec-multirubro.md) | paralela (diseño) | codex-xhigh | 10, 17 | pendiente |

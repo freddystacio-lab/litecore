@@ -18,6 +18,7 @@ import {
   getCashSessionReport,
   getCurrentCashSession,
   listCashSessions,
+  listProfessionals,
   openCashSession,
   voidCashMovement,
   type CashMovement,
@@ -43,7 +44,6 @@ import {
   FormAlert,
   LoadingState,
   formatDateTime,
-  optionalText,
   toNullableString,
   useRedirectOnUnauthorized,
 } from './resource-utils';
@@ -106,6 +106,22 @@ export function CashRegisterPage() {
     queryKey: ['cash-session-report', token, selectedId],
   });
 
+  // The cash API only returns user IDs; names come from the active internal
+  // users list (readable by ADMIN and STAFF).
+  const usersQuery = useQuery({
+    enabled: Boolean(token),
+    queryFn: () => listProfessionals(token!),
+    queryKey: ['users', 'professionals', token],
+  });
+
+  // An open session has no stored expected cash yet; the report computes it.
+  const currentSessionId = currentQuery.data?.id ?? null;
+  const currentReportQuery = useQuery({
+    enabled: Boolean(token && currentSessionId),
+    queryFn: () => getCashSessionReport(token!, currentSessionId!),
+    queryKey: ['cash-session-report', token, currentSessionId],
+  });
+
   const openMutation = useMutation({
     mutationFn: (input: OpenCashSessionInput) => openCashSession(token!, input),
     onSuccess: async (session) => {
@@ -154,6 +170,19 @@ export function CashRegisterPage() {
   const sessions = sessionsQuery.data ?? [];
   const selectedReport = selectedReportQuery.data;
   const currentSession = currentQuery.data ?? null;
+  const userNames = new Map(
+    (usersQuery.data ?? []).map((user) => [user.id, user.name]),
+  );
+  const currentUser = auth.session?.user;
+  const resolveUserName = (userId: string | null) => {
+    if (!userId) {
+      return 'No registrado';
+    }
+    if (currentUser && currentUser.id === userId) {
+      return currentUser.name;
+    }
+    return userNames.get(userId) ?? 'Usuario inactivo';
+  };
   const currencyCode =
     settingsQuery.data?.localization.currencyCode ??
     'CLP';
@@ -246,8 +275,12 @@ export function CashRegisterPage() {
         <>
           <CurrentCashPanel
             currencyCode={currencyCode}
+            currentExpectedCashCents={
+              currentReportQuery.data?.currentExpectedCashCents ?? null
+            }
             currentSession={currentSession}
             isAdmin={isAdmin}
+            resolveUserName={resolveUserName}
             onOpen={() => {
               openMutation.reset();
               openDialog.open(true);
@@ -286,6 +319,7 @@ export function CashRegisterPage() {
                 }
                 currencyCode={currencyCode}
                 isAdmin={isAdmin}
+                resolveUserName={resolveUserName}
                 isMutating={
                   movementMutation.isPending ||
                   voidMovementMutation.isPending ||
@@ -314,6 +348,7 @@ export function CashRegisterPage() {
 
           <CashHistory
             currencyCode={currencyCode}
+            resolveUserName={resolveUserName}
             onSelect={setSelectedId}
             selectedId={selectedId}
             sessions={sessions}
@@ -406,14 +441,18 @@ export function CashRegisterPage() {
 
 function CurrentCashPanel({
   currencyCode,
+  currentExpectedCashCents,
   currentSession,
   isAdmin,
   onOpen,
+  resolveUserName,
 }: {
   currencyCode: string;
+  currentExpectedCashCents: number | null;
   currentSession: CashSessionSummary | null;
   isAdmin: boolean;
   onOpen: () => void;
+  resolveUserName: (userId: string | null) => string;
 }) {
   if (!currentSession) {
     return (
@@ -454,12 +493,16 @@ function CurrentCashPanel({
       />
       <InfoTile
         label="Efectivo esperado"
-        value={formatMoney(
-          currentSession.expectedCashCents ?? currentSession.openingFloatCents,
-          currencyCode,
-        )}
+        value={
+          currentExpectedCashCents === null
+            ? 'Calculando...'
+            : formatMoney(currentExpectedCashCents, currencyCode)
+        }
       />
-      <InfoTile label="Abierta por" value={currentSession.openedById} />
+      <InfoTile
+        label="Abierta por"
+        value={resolveUserName(currentSession.openedById)}
+      />
     </section>
   );
 }
@@ -473,6 +516,7 @@ function CashSessionReportView({
   onMovement,
   onVoidMovement,
   report,
+  resolveUserName,
 }: {
   actionError: unknown;
   currencyCode: string;
@@ -482,6 +526,7 @@ function CashSessionReportView({
   onMovement: () => void;
   onVoidMovement: (movement: CashMovement) => void;
   report: CashSessionReport;
+  resolveUserName: (userId: string | null) => string;
 }) {
   const isOpen = report.status === 'OPEN';
 
@@ -494,7 +539,7 @@ function CashSessionReportView({
           </span>
           <h2>Caja del {formatDateTime(report.openedAt)}</h2>
           <p>
-            Apertura por {report.openedById}
+            Apertura por {resolveUserName(report.openedById)}
             {report.closedAt ? ` - Cierre ${formatDateTime(report.closedAt)}` : ''}
           </p>
         </div>
@@ -605,7 +650,7 @@ function CashSessionReportView({
             />
             <InfoTile
               label="Cerrada por"
-              value={optionalText(report.closedById)}
+              value={resolveUserName(report.closedById)}
             />
           </div>
           <div className="permission-note">
@@ -811,11 +856,13 @@ function CashPaymentsTable({
 function CashHistory({
   currencyCode,
   onSelect,
+  resolveUserName,
   selectedId,
   sessions,
 }: {
   currencyCode: string;
   onSelect: (id: string) => void;
+  resolveUserName: (userId: string | null) => string;
   selectedId: string | null;
   sessions: CashSessionSummary[];
 }) {
@@ -855,13 +902,13 @@ function CashHistory({
                 >
                   <td>
                     <span>{formatDateTime(session.openedAt)}</span>
-                    <small>{session.openedById}</small>
+                    <small>{resolveUserName(session.openedById)}</small>
                   </td>
                   <td>
                     {session.closedAt ? (
                       <>
                         <span>{formatDateTime(session.closedAt)}</span>
-                        <small>{optionalText(session.closedById)}</small>
+                        <small>{resolveUserName(session.closedById)}</small>
                       </>
                     ) : (
                       'No cerrada'
@@ -1177,7 +1224,10 @@ function CloseCashSessionForm({
   onSubmit: (input: CloseCashSessionInput) => void;
   report: CashSessionReport;
 }) {
-  const defaultCounted = String(report.currentExpectedCashCents / 100);
+  const fractionDigits = currencyFractionDigits(currencyCode);
+  const defaultCounted = (report.currentExpectedCashCents / 100).toFixed(
+    fractionDigits,
+  );
   const [countedCash, setCountedCash] = useState(defaultCounted);
   const [closingNote, setClosingNote] = useState('');
   const [formError, setFormError] = useState<string | null>(null);
@@ -1196,6 +1246,15 @@ function CloseCashSessionForm({
 
     if (countedCashCents === null || countedCashCents < 0) {
       setFormError('Ingresa un efectivo contado valido, igual o mayor a cero.');
+      return;
+    }
+
+    if (!hasAtMostFractionDigits(countedCash, fractionDigits)) {
+      setFormError(
+        fractionDigits === 0
+          ? 'Ingresa el monto sin decimales.'
+          : `Usa hasta ${fractionDigits} decimales.`,
+      );
       return;
     }
 
@@ -1230,9 +1289,9 @@ function CloseCashSessionForm({
         <label htmlFor="cash-close-counted">Efectivo contado</label>
         <input
           id="cash-close-counted"
-          inputMode="decimal"
+          inputMode={fractionDigits === 0 ? 'numeric' : 'decimal'}
           min="0"
-          step="0.01"
+          step={fractionDigits === 0 ? '1' : (1 / 10 ** fractionDigits).toString()}
           type="number"
           value={countedCash}
           onChange={(event) => setCountedCash(event.target.value)}
@@ -1320,6 +1379,25 @@ function parseMoneyToCents(value: string) {
   }
 
   return Math.round(amount * 100);
+}
+
+// Decimal places the currency uses (CLP: 0, USD: 2).
+function currencyFractionDigits(currencyCode: string) {
+  try {
+    return (
+      new Intl.NumberFormat('es-CL', {
+        currency: currencyCode,
+        style: 'currency',
+      }).resolvedOptions().maximumFractionDigits ?? 2
+    );
+  } catch {
+    return 2;
+  }
+}
+
+function hasAtMostFractionDigits(value: string, fractionDigits: number) {
+  const [, decimals = ''] = value.trim().split('.');
+  return decimals.replace(/0+$/, '').length <= fractionDigits;
 }
 
 function truncateText(value: string, maxLength: number) {

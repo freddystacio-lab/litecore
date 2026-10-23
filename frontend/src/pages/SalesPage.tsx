@@ -167,6 +167,7 @@ export function SalesPage() {
   const paymentDialog = useDialogPresence<PaymentDialogState>();
   const voidPaymentDialog = useDialogPresence<VoidPaymentDialogState>();
   const discountDialog = useDialogPresence<{ sale: SaleDetail }>();
+  const confirmDialog = useDialogPresence<{ sale: SaleDetail }>();
 
   const salesQuery = useQuery({
     enabled: Boolean(token),
@@ -257,6 +258,7 @@ export function SalesPage() {
   const confirmMutation = useMutation({
     mutationFn: (sale: SaleDetail) => confirmSale(token!, sale.id),
     onSuccess: async (sale) => {
+      confirmDialog.close();
       setSelectedId(sale.id);
       await invalidateSales(queryClient, sale.id);
     },
@@ -513,11 +515,7 @@ export function SalesPage() {
                     voidMutation.isPending
                   }
                   sale={selectedSale}
-                  actionError={
-                    confirmMutation.error ||
-                    cancelMutation.error ||
-                    voidMutation.error
-                  }
+                  actionError={cancelMutation.error || voidMutation.error}
                   payments={paymentsQuery.data ?? []}
                   paymentsError={paymentsQuery.error}
                   paymentsLoading={paymentsQuery.isLoading}
@@ -529,7 +527,10 @@ export function SalesPage() {
                     discountMutation.reset();
                     discountDialog.open({ sale: selectedSale });
                   }}
-                  onConfirm={() => confirmMutation.mutate(selectedSale)}
+                  onConfirm={() => {
+                    confirmMutation.reset();
+                    confirmDialog.open({ sale: selectedSale });
+                  }}
                   onRegisterPayment={() => {
                     createPaymentMutation.reset();
                     paymentDialog.open({ sale: selectedSale });
@@ -640,6 +641,24 @@ export function SalesPage() {
                 sale: paymentDialog.value!.sale,
               })
             }
+          />
+        </ResourceDialog>
+      ) : null}
+
+      {confirmDialog.value ? (
+        <ResourceDialog
+          title={`Confirmar ${confirmDialog.value.sale.number}`}
+          subtitle="Confirmar una venta no se puede deshacer; solo un ADMIN puede anularla."
+          isClosing={confirmDialog.isClosing}
+          onClose={confirmDialog.close}
+        >
+          <ConfirmSaleSummary
+            currencyCode={currencyCode}
+            error={confirmMutation.error}
+            isSaving={confirmMutation.isPending}
+            sale={confirmDialog.value.sale}
+            onCancel={confirmDialog.close}
+            onConfirm={() => confirmMutation.mutate(confirmDialog.value!.sale)}
           />
         </ResourceDialog>
       ) : null}
@@ -1236,8 +1255,7 @@ function PaymentForm({
       <div className="sensitive-note">
         <CreditCard size={18} aria-hidden="true" />
         <span>
-          Registro interno. No ingreses numeros completos de tarjeta. Caja
-          diaria se implementara en un hito posterior.
+          Registro interno. No ingreses numeros completos de tarjeta.
         </span>
       </div>
 
@@ -1939,6 +1957,71 @@ function SaleLineEditor({
       >
         <Ban size={17} aria-hidden="true" />
       </button>
+    </div>
+  );
+}
+
+function ConfirmSaleSummary({
+  currencyCode,
+  error,
+  isSaving,
+  onCancel,
+  onConfirm,
+  sale,
+}: {
+  currencyCode: string;
+  error: unknown;
+  isSaving: boolean;
+  onCancel: () => void;
+  onConfirm: () => void;
+  sale: SaleDetail;
+}) {
+  const stockItems = sale.items.filter(
+    (item) => item.stockHandling === 'SALE_MOVES_STOCK',
+  );
+
+  return (
+    <div className="resource-form">
+      <div className="quote-meta-grid">
+        <InfoTile label="Total venta" value={formatMoney(sale.totalCents, currencyCode)} />
+        <InfoTile label="Items" value={String(sale.items.length)} />
+      </div>
+      <div className="sensitive-note">
+        <Barcode size={18} aria-hidden="true" />
+        {stockItems.length > 0 ? (
+          <span>
+            Esta venta descontara stock de {stockItems.length}{' '}
+            {stockItems.length === 1 ? 'producto' : 'productos'}:{' '}
+            {stockItems
+              .map((item) => `${item.productNameSnapshot ?? item.description} (${item.quantity})`)
+              .join(', ')}
+            .
+          </span>
+        ) : (
+          <span>Esta venta no mueve stock.</span>
+        )}
+      </div>
+      {error ? (
+        <FormAlert error={error} fallback="No se pudo confirmar la venta." />
+      ) : null}
+      <div className="form-actions">
+        <button className="button button--secondary" type="button" onClick={onCancel}>
+          Volver
+        </button>
+        <button
+          className="button button--primary"
+          type="button"
+          disabled={isSaving}
+          onClick={onConfirm}
+        >
+          {isSaving ? (
+            <Loader2 className="spin" size={17} aria-hidden="true" />
+          ) : (
+            <CheckCircle2 size={17} aria-hidden="true" />
+          )}
+          Confirmar venta
+        </button>
+      </div>
     </div>
   );
 }

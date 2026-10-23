@@ -1,6 +1,6 @@
 # 14 · Selectores sin preselección del primer registro
 
-- Estado: lista para integrar (rama sin integrar en `main`)
+- Estado: integrada (`a39c4de`, fast-forward en `main`, sin push)
 - Fase: paralela
 - Ejecutor: free
 - Depende de: 03

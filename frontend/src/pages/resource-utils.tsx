@@ -54,10 +54,13 @@ export function ErrorState({
   onRetry?: () => void;
 }) {
   return (
-    <div className="resource-state resource-state--error" role="alert">
+    <div
+      className="resource-state resource-state--error"
+      role="alert"
+      data-error-code={isApiError(error) ? error.code : undefined}
+    >
       <AlertTriangle size={22} aria-hidden="true" />
       <strong>{getApiErrorMessage(error, fallback)}</strong>
-      {isApiError(error) ? <small>{error.code}</small> : null}
       {onRetry ? (
         <button
           className="button button--secondary"
@@ -80,9 +83,12 @@ export function FormAlert({
   fallback: string;
 }) {
   return (
-    <div className="form-alert" role="alert">
+    <div
+      className="form-alert"
+      role="alert"
+      data-error-code={isApiError(error) ? error.code : undefined}
+    >
       {getApiErrorMessage(error, fallback)}
-      {isApiError(error) ? <small>{error.code}</small> : null}
     </div>
   );
 }
