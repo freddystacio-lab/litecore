@@ -26,8 +26,8 @@ Una tarjeta está lista cuando todas sus dependencias están en estado `integrad
 | 14 | [Selectores sin preselección del primer registro](14-selectores-sin-preseleccion.md) | paralela | free | 03 | integrada (`a39c4de`, fast-forward; sin push) |
 | 15 | [UX de caja y ventas](15-ux-caja-y-ventas.md) | paralela | free | 12 | integrada (`9d72208`, fast-forward; prueba manual con datos QA pendiente; sin push) |
 | 16 | [PDF con estado y unidad legibles](16-pdf-textos-legibles.md) | paralela | free | 12 | integrada (`d3feb53`, fast-forward; revisión visual del PDF pendiente; sin push) |
-| 17 | [Auditoría de textos de rubro escritos a mano](17-auditoria-textos-rubro.md) | paralela | free | 03 | lista para integrar (`fix/docs-vertical-text-audit`) |
-| 18 | [Spec multi-rubro: preset por organización y modelo LiteCore](18-spec-multirubro.md) | paralela (diseño) | codex-xhigh | 10, 17 | pendiente |
+| 17 | [Auditoría de textos de rubro escritos a mano](17-auditoria-textos-rubro.md) | paralela | free | 03 | integrada (`12f456d`, fast-forward; sin push) |
+| 18 | [Spec multi-rubro: preset por organización y modelo LiteCore](18-spec-multirubro.md) | paralela (diseño) | codex-xhigh | 10, 17 | lista para revisión (`feat/spec-multi-vertical-presets`; falta aprobar módulos y etiquetas) |
 | 19 | [Almacenamiento de adjuntos y PDFs en Cloudflare R2](19-almacenamiento-r2.md) | demo | codex-high | 10 | pendiente |
 | 20 | [Configuración por ambiente para la demo](20-configuracion-por-ambiente.md) | demo | codex-high | 19 | pendiente |
 | 21 | [Seed de demo con datos ficticios](21-seed-demo-ficticio.md) | demo (paralela) | free | 11 | pendiente |

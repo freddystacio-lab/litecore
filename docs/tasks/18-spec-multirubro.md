@@ -1,12 +1,12 @@
 # 18 · Spec multi-rubro: preset por organización y modelo LiteCore
 
-- Estado: pendiente
+- Estado: lista para revisión (spec escrita; falta la aprobación del usuario de la tabla de módulos y las etiquetas STOCK/SERVICES)
 - Fase: paralela (diseño; sin código)
 - Ejecutor: codex-xhigh (arquitectura)
 - Depende de: 10, 17
 - Rama: feat/spec-multi-vertical-presets
-- SHA base: (lo completa el coordinador al asignarla)
-- Asignada a:
+- SHA base: `12f456d`
+- Asignada a: Claude (sesión del 2026-10-23)
 
 ## Objetivo
 Una propuesta OpenSpec aprobable que defina cómo LiteCore soporta varios rubros por organización. Debe estar lista **antes** de empezar la multiempresa (F2), porque ambas cosas se migran juntas (D1, D10).
@@ -39,10 +39,10 @@ Una propuesta OpenSpec aprobable que defina cómo LiteCore soporta varios rubros
 - Facturación por plan (F6).
 
 ## Criterios de aceptación
-- [ ] La propuesta pasa `openspec validate` (o la validación equivalente de la versión instalada).
-- [ ] Cada punto 1–6 tiene una decisión o alternativas con recomendación.
-- [ ] Las decisiones del usuario quedan listadas aparte (no se toman por él).
-- [ ] Enlaces válidos a `SAAS_ROADMAP.md`, la auditoría de la tarjeta 17 y el ADR 0001.
+- [x] La propuesta pasa `openspec validate` (o la validación equivalente de la versión instalada).
+- [x] Cada punto 1–6 tiene una decisión o alternativas con recomendación.
+- [x] Las decisiones del usuario quedan listadas aparte (no se toman por él).
+- [x] Enlaces válidos a `SAAS_ROADMAP.md`, la auditoría de la tarjeta 17 y el ADR 0001.
 
 ## Pruebas requeridas
 - No aplica (diseño); validación de OpenSpec y de enlaces.
@@ -54,7 +54,15 @@ Una propuesta OpenSpec aprobable que defina cómo LiteCore soporta varios rubros
 - `docs/LITECORE_STRATEGY.md`, `docs/LITECORE_MIGRATION_PLAN.md`, `docs/DOMAIN_MODEL.md`, `docs/SAAS_ROADMAP.md`, `backend/src/presets/`, `frontend/src/config/presets.ts`.
 
 ## Entrega (la completa el trabajador)
-- SHA final:
+- SHA final: el commit de la rama `feat/spec-multi-vertical-presets` que cierra esta tarjeta.
 - Archivos tocados:
+  - `openspec/changes/add-multi-vertical-presets/` (propuesta, specs `vertical-presets` y `domain-api-routes`, diseño y tareas);
+  - `docs/adr/0004-vertical-presets-and-litecore-naming.md` (propuesto);
+  - `docs/SAAS_ROADMAP.md` (D10 decidida), esta tarjeta, el tablero y el handoff.
 - Comandos ejecutados y resultado:
+  - `openspec validate add-multi-vertical-presets --type change --strict`: válido; `openspec status`: 4/4 artefactos;
+  - verificación de enlaces relativos: 0 rotos; propuesta de 428 palabras.
 - Riesgos, dudas y decisiones pendientes:
+  - Decisiones del usuario del 2026-10-23 en `design.md` (sección "Decisiones del usuario").
+  - Pendiente de aprobación: tabla de módulos por preset y texto de las etiquetas STOCK/SERVICES.
+  - La implementación de RLS y su costo se resuelven en el cambio OpenSpec de la F2.

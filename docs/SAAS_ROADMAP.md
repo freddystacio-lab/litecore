@@ -178,4 +178,4 @@ Reglas:
 | D7 | Boleta electrónica SII | F7 | **Decidido (2026-10-21):** por ahora no. Solo comprobantes internos no tributarios; integrar un proveedor cuando las primeras organizaciones lo pidan |
 | D8 | Columnas de 2FA y CAPTCHA | F1/F7 | **Decidido:** se mantienen como "No disponible" hasta implementar 2FA; se retira `passwordResetEnabled` |
 | D9 | Descuento | F1 | **Decidido (2026-10-21):** descuento real en cotizaciones y ventas, monto fijo, solo ADMIN, tope = subtotal (tarjeta 12) |
-| D10 | Renombre de modelos al vocabulario LiteCore | F1 (spec) / F2 (migración) | Pendiente de la spec (tarjeta 18). Recomendación: hacerlo junto con la multiempresa |
+| D10 | Renombre de modelos al vocabulario LiteCore | F1 (spec) / F2 (migración) | **Decidido (2026-10-23):** junto con la migración de la F2; alias de rutas antiguas solo durante la F2. Ver `openspec/changes/add-multi-vertical-presets/` y ADR 0004 |

@@ -1,6 +1,6 @@
 # 17 · Auditoría de textos de rubro escritos a mano
 
-- Estado: lista para integrar (rama sin integrar en `main`)
+- Estado: integrada (`12f456d`, fast-forward en `main`, sin push)
 - Fase: paralela
 - Ejecutor: free
 - Depende de: 03
