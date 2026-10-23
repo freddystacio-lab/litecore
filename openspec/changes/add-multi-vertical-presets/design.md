@@ -26,8 +26,10 @@ Tomadas por el usuario el 2026-10-23 (modo plan, con opciones y recomendación):
 | Textos de la API | Códigos neutrales en el backend; mensaje en el frontend con etiquetas |
 | Rutas antiguas | Alias durante la F2; se retiran al cerrarla |
 
-Pendientes de aprobación del usuario (propuestas en este diseño): la tabla de módulos por preset (decisión 3) y
-el texto de las etiquetas STOCK y SERVICES (Open Questions).
+| Tabla de módulos por preset | Aprobada tal como está en la decisión 3 |
+| Etiquetas STOCK y SERVICES | Aprobadas: STOCK "Cliente"; SERVICES "Cliente", "Perfil", "Reserva", "Atención", "Registro" |
+
+El cambio y el [ADR 0004](../../../docs/adr/0004-vertical-presets-and-litecore-naming.md) quedan aprobados (2026-10-23).
 
 ## Goals / Non-Goals
 
@@ -122,6 +124,4 @@ extensión son parte del cambio de la F2, no de este.
 
 ## Open Questions
 
-- Texto exacto de las etiquetas STOCK y SERVICES (propuesta: Cliente; SERVICES: Perfil, Reserva, Atención, Registro).
-  No cambia el diseño.
 - Costo medido de RLS con Prisma 6.19: se resuelve en el cambio de la F2.

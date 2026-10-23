@@ -24,5 +24,5 @@
 
 ## Workflow follow-up
 
-- Aprobación del usuario de la tabla de módulos y de las etiquetas STOCK/SERVICES antes de la tarea 1.1.
+- Tabla de módulos y etiquetas STOCK/SERVICES aprobadas por el usuario el 2026-10-23.
 - Las tareas 2.x y 3.x se ejecutan dentro del cambio OpenSpec de la F2 (multiempresa); archivar este cambio solo después de integrar y sincronizar las especificaciones.

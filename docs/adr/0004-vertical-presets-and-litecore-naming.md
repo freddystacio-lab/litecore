@@ -2,7 +2,7 @@
 
 ## Status
 
-Proposed (pendiente de aprobar el cambio OpenSpec `add-multi-vertical-presets`)
+Accepted (aprobado por el usuario el 2026-10-23 junto con el cambio OpenSpec `add-multi-vertical-presets`)
 
 ## Date
 

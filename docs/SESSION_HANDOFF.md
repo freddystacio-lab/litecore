@@ -5,10 +5,10 @@
 - **Objetivo vigente:** convertir LiteCore en un SaaS **multi-rubro** (decisión D1). El plan está en [SAAS_ROADMAP.md](SAAS_ROADMAP.md): fases F0–F7 y decisiones D1–D10.
 - **Tareas:** [tasks/README.md](tasks/README.md).
   - F0: 01–05 integradas; 06–09 pendientes.
-  - F1: 10–17 integradas en `main` (sin push); 18 (spec multi-rubro) lista para revisión en la rama `feat/spec-multi-vertical-presets`.
+  - F1: 10–18 integradas en `main` (sin push). La 18 deja aprobada la spec `add-multi-vertical-presets` y el ADR 0004.
   - Demo pública: 19–22 pendientes (crear cuentas y cada despliegue requieren autorización).
 - **Decisiones tomadas:** D1–D9 y D10 (renombre junto con la F2). Decisiones de la spec multi-rubro del 2026-10-23 en [design.md](../openspec/changes/add-multi-vertical-presets/design.md) (sección "Decisiones del usuario"): STOCK y SERVICES a la vez, rubro fijo al crear la organización, campos de mascota opcionales según el preset, módulos permitidos por preset con ajuste del ADMIN, códigos de error neutrales y alias de rutas solo durante la F2.
-- **Pendiente de decisión:** aprobar la tabla de módulos por preset y las etiquetas STOCK/SERVICES de la spec; hosting de producción; subir la etiqueta `archive/*` y borrar la copia original.
+- **Pendiente de decisión:** hosting de producción; subir la etiqueta `archive/*` y borrar la copia original.
 - **Trabajo del 2026-10-21/23 en `main`** (detalle en Git):
   - 11 banderas sin efecto retiradas (`b57b4f1`, migración `20261021180000_remove_dead_settings_flags`, aplicada a la base demo con respaldo `vetlite-demo-before-card11-20261021-201201.dump`);
   - 12 descuento fijo ADMIN en cotizaciones y ventas (`02cdee4`, `PATCH /sales/:id/discount`);
@@ -38,9 +38,8 @@
 
 ## Siguiente paso
 
-1. Revisar y aprobar la spec `add-multi-vertical-presets` (tabla de módulos y etiquetas STOCK/SERVICES) e integrar la rama `feat/spec-multi-vertical-presets`.
-2. Con la spec aprobada: escribir el cambio OpenSpec de la F2 (multiempresa con RLS) o avanzar las tarjetas de orden 06–09 y la demo 19–22.
-3. Push a GitHub de los commits pendientes, cuando el usuario lo autorice.
+1. Escribir el cambio OpenSpec de la F2 (multiempresa con RLS), que incluye las tareas 2.x y 3.x de `add-multi-vertical-presets`; o avanzar la tarea 1.x (registro de presets) y las tarjetas 06–09 o la demo 19–22.
+2. Push a GitHub de los commits pendientes, cuando el usuario lo autorice.
 
 ## Lectura recomendada
 

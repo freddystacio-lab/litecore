@@ -1,6 +1,6 @@
 # 18 · Spec multi-rubro: preset por organización y modelo LiteCore
 
-- Estado: lista para revisión (spec escrita; falta la aprobación del usuario de la tabla de módulos y las etiquetas STOCK/SERVICES)
+- Estado: integrada (fast-forward en `main`, sin push); spec y ADR 0004 aprobados por el usuario el 2026-10-23
 - Fase: paralela (diseño; sin código)
 - Ejecutor: codex-xhigh (arquitectura)
 - Depende de: 10, 17
@@ -64,5 +64,5 @@ Una propuesta OpenSpec aprobable que defina cómo LiteCore soporta varios rubros
   - verificación de enlaces relativos: 0 rotos; propuesta de 428 palabras.
 - Riesgos, dudas y decisiones pendientes:
   - Decisiones del usuario del 2026-10-23 en `design.md` (sección "Decisiones del usuario").
-  - Pendiente de aprobación: tabla de módulos por preset y texto de las etiquetas STOCK/SERVICES.
+  - Tabla de módulos y etiquetas STOCK/SERVICES aprobadas el 2026-10-23; ADR 0004 aceptado.
   - La implementación de RLS y su costo se resuelven en el cambio OpenSpec de la F2.
