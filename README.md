@@ -1770,3 +1770,14 @@ La administracion de plantillas requiere `ADMIN`. Generar, listar y descargar re
 Se eligio [PDFKit](https://pdfkit.org/docs/getting_started.html) porque genera PDFs directamente en Node mediante streams, permite dibujar texto, colores y JPEG/PNG sin ejecutar HTML, y mantiene releases activas. Se comparo con [`pdf-lib`](https://pdf-lib.js.org/), descartada porque su ultima release es de 2021, y con [`Page.pdf()` de Puppeteer](https://pptr.dev/api/puppeteer.page.pdf), descartado por incorporar Chromium y un flujo HTML innecesario. La decision completa esta en `docs/adr/0002-use-pdfkit-for-structured-pdf-generation.md`.
 
 Los fondos se cargan como JPEG/PNG validados y decodificados completamente mediante `Attachment`. El contenido se dibuja sobre una superficie blanca semitransparente para mantener legibilidad. El logo solo se incorpora cuando `BusinessSettings.logoUrl` apunta a un endpoint local protegido `/attachments/:id/file` de imagen validada; no se hacen fetch remotos.
+
+## Como se desarrollo este proyecto
+
+Flujo **asistido por IA con especificacion previa**: cada hito se especifico antes de
+implementarse, con decisiones registradas como ADR en `docs/adr/`. Las reglas duraderas
+del proyecto estan en [`AGENTS.md`](AGENTS.md) y el estado de cada sesion en
+`docs/SESSION_HANDOFF.md`. La suite de regresion quedo en 162/162 casos funcionales.
+
+**Mi rol:** definir el modelo de datos, los permisos por rol, las reglas de negocio
+clinicas y las decisiones de arquitectura, revisar cada cambio y validar las pruebas
+antes de aprobarlo.
